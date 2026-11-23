@@ -96,6 +96,15 @@ textarea{min-height:64px;resize:vertical;line-height:1.4}
 .exam li.done span.t{color:var(--muted);text-decoration:line-through}
 .exam .must{font:700 .66rem var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--pos);margin-left:6px}
 .fine{font-size:12px;color:var(--muted);margin:0}
+.dx .sub{font:700 .82rem var(--f-body);color:var(--muted);margin-top:10px}
+.exam .base,.exam .from{font:700 .66rem var(--f-body);letter-spacing:.04em;text-transform:uppercase;margin-left:6px}
+.exam .base{color:var(--muted)}
+.exam .from{color:var(--pos);text-transform:none;letter-spacing:0;font-size:.74rem}
+.exam .why{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.dxnote{font-size:13px;margin:6px 0 0;padding:8px 10px;border-left:3px solid var(--accent);background:var(--accent-soft,#E1E9FB);border-radius:4px}
+.dxmore{margin-top:10px}
+.dxmore summary{cursor:pointer;font:700 .9rem var(--f-body);color:var(--accent);padding:4px 0}
+
 /* "In the note" preview under each free-text field: the sentence it lands in, with the typed words marked */
 .how{margin:-2px 0 2px;padding:7px 10px;background:var(--paper);border:1px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;gap:3px}
 .how:empty{display:none}
@@ -800,7 +809,7 @@ const TRI=['sx','pmh','rf','med','tx'];
 /* ---------- state ---------- */
 function blank(){return{step:0,age:'',unit:'y.o.',sex:'',arr:'',src:[],interp:'',lim:[],cc:null,ccText:'',q:'',
   onset:'',dur:'',apain:'',concern:'',opmh:'',idet:{},exDone:{},ago:'',agoU:'hours',course:'',prior:'',ctx:'',lkw:'',side:'',loc:[],qual:[],rad:[],sev:null,agg:[],rel:[],
-  picks:{},marks:{},det:{},resp:'',preg:'',lmp:'',ga:'',extra:'',out:'',dirty:false,example:false};}
+  picks:{},marks:{},det:{},dxDone:{},resp:'',preg:'',lmp:'',ga:'',extra:'',out:'',dirty:false,example:false};}
 let s=blank();
 
 function items(){ // every visible tri-state item: {si,ii,key,it,sec}
@@ -808,6 +817,478 @@ function items(){ // every visible tri-state item: {si,ii,key,it,sec}
   c.sec.forEach((sec,si)=>{if(!TRI.includes(sec.k))return;sec.i.forEach((raw,ii)=>{const it=P(raw);if(visible(it))r.push({si,ii,key:si+'.'+ii,it,sec});});});
   return r;}
 function tally(){const all=items();const left=all.filter(x=>!s.marks[x.key]);return{all:all.length,left:left.length,red:left.filter(x=>x.it.red).length,leftList:left};}
+
+/* ---------- workup library ----------
+   One entry per chief complaint. Groups: L labs, E ECG and monitoring, I imaging, B bedside and procedures, R decision tools.
+   Item syntax: "[!]Test[~trigger;trigger][^note]".
+     "!"  baseline: order for essentially every patient with this complaint (with triggers, it moves to Order only when one fires).
+     "~"  triggers: the test moves to Order when a positive pertinent, a picked option, or a story choice
+          (character, location, radiation, sudden onset) contains one of these phrases.
+          Tokens: @preg pregnancy possible (female 10 to 55, not ruled out), @pregnant, @old 65 and over,
+          @adult, @child under 18, @infant under 1 year, @neo 90 days or younger, @f, @m.
+     "^"  why: shown with the test; for an untriggered test it reads as "consider if".
+   No "!" and no trigger: listed under Consider with its note. A test gated only by tokens is hidden when the gate is not met.
+   Drawn from Tintinalli's Emergency Medicine (9th ed.), ACEP clinical policies, and the validated decision rules named. */
+const HCG="!Urine or serum hCG~@preg^pregnancy possible";
+const HCGc="Urine or serum hCG~@preg^pregnancy possible";
+const POCG="!Point-of-care glucose";
+const COAG="PT/INR and PTT~anticoagulant;bleeding disorder;liver disease;cirrhosis;warfarin^on an anticoagulant, bleeding disorder, or liver disease";
+const TS="Type and screen~anticoagulant;heavy bleeding;soaking;hematemesis;melena;lightheadedness;syncope^bleeding with instability or likely transfusion";
+const LACT="Lactate~fever;confusion;lightheadedness;rigors;pain out of proportion^sepsis or hypoperfusion concern";
+const BCX="Blood cultures x2 before antibiotics~fever;rigors;chills;immunocompromise;IV drug use;active chemotherapy^febrile with sepsis concern, immunocompromise, or IV drug use";
+const TOXS="Acetaminophen and salicylate levels~possible ingestion;intentional insulin overdose;suicidal^possible ingestion or self-harm";
+const ETOHL="Serum ethanol~alcohol;intoxication^alcohol use contributing";
+const DX={
+chest_pain:{
+  L:["!CBC","!BMP","!High-sensitivity troponin at 0 and 1 to 3 hours^per local accelerated pathway; one late-presenting negative may suffice",HCG,"Lipase and LFTs~epigastrium;vomiting^epigastric or biliary features","D-dimer (age-adjusted if over 50)~unilateral leg;prior DVT;surgery or major trauma;immobilization;active cancer;estrogen;pregnancy or delivery;clotting disorder;hemoptysis^PE possible, PERC not met, Wells not high",COAG,"BNP~shortness of breath;CHF^dyspnea or heart failure history","Urine drug screen~cocaine^stimulant-associated chest pain"],
+  E:["!12-lead ECG within 10 minutes of arrival^repeat with ongoing or changing pain and at each troponin draw","!Continuous cardiac monitoring","Posterior (V7 to V9) and right-sided leads~pain similar to a prior MI;diaphoresis;shortness of breath^ischemic story with a nondiagnostic ECG or inferior changes"],
+  I:["!Chest X-ray","CTA chest, abdomen, and pelvis (dissection protocol)~tearing;area between the shoulder blades;pain in the back or abdomen;abrupt pain maximal at onset;aortic aneurysm;bicuspid aortic valve;connective tissue disease;focal weakness or numbness^ADD-RS 1 or more, pulse or BP differential, or neuro deficit with chest pain","CT pulmonary angiogram~hemoptysis;unilateral leg swelling^Wells high, or D-dimer positive","CT chest with oral water-soluble contrast or esophagram~forceful vomiting^Boerhaave concern"],
+  B:["Bedside echo: effusion, RV strain, global function, aortic root~syncope;lightheadedness;shortness of breath;tearing;abrupt pain^hypotension, dyspnea, or dissection concern"],
+  R:["!HEART score^for undifferentiated chest pain with a nondiagnostic ECG","PERC, then Wells for PE~shortness of breath;hemoptysis;unilateral leg;pleuritic^PE in the differential","ADD-RS (aortic dissection detection risk score)~tearing;pain in the back;abrupt pain;area between the shoulder blades;aortic aneurysm;connective tissue disease;bicuspid^dissection in the differential"]},
+sob:{
+  L:["!CBC","!BMP","!BNP^distinguishes heart failure from pulmonary causes","Troponin~chest pain;CAD;CHF;syncope^ischemia or myocardial strain possible","VBG~COPD;inability to speak in full sentences;home oxygen use;prior intubation^hypercapnia or severe distress","D-dimer (age-adjusted if over 50)~unilateral leg;prior DVT;surgery or major trauma;immobilization;active cancer;estrogen;pregnancy or delivery;clotting disorder;hemoptysis;pleuritic;sudden onset^PE possible and Wells not high",HCG,"Respiratory viral panel (influenza, COVID, RSV)~fever;cough;sick contacts;a recent viral illness^viral symptoms or exposure","Procalcitonin and blood cultures~fever;sputum production^pneumonia with admission likely"],
+  E:["!12-lead ECG","!Continuous pulse oximetry and cardiac monitoring"],
+  I:["!Chest X-ray","CT pulmonary angiogram~hemoptysis;unilateral leg swelling;sudden onset;pleuritic chest pain^Wells high, or D-dimer positive","CT chest~interstitial lung disease;active cancer^unclear plain film in ILD or cancer"],
+  B:["Lung and cardiac POCUS: B-lines, effusions, RV size, ejection fraction~orthopnea;paroxysmal nocturnal dyspnea;bilateral leg swelling;CHF;syncope^undifferentiated dyspnea","Peak flow~asthma;wheezing^asthma severity"],
+  R:["PERC, then Wells for PE~pleuritic;hemoptysis;unilateral leg;sudden onset^PE in the differential","CURB-65 or PSI~fever;sputum production^pneumonia disposition"]},
+palpitations:{
+  L:["!BMP with magnesium","!CBC","TSH~heat intolerance;weight loss;tremor;thyroid^thyroid symptoms or history, new AFib","Troponin~chest pain;shortness of breath;syncope^ischemic symptoms or sustained tachyarrhythmia",HCGc,"Urine drug screen~cocaine;stimulant^stimulant use","Digoxin level~a rate or rhythm control agent^on digoxin","Drug levels or INR for rhythm and anticoagulant agents~anticoagulant^on warfarin or a level-monitored antiarrhythmic"],
+  E:["!12-lead ECG, ideally during symptoms^look for pre-excitation, long QT, Brugada, HCM, ARVC, heart block","!Continuous cardiac monitoring","Ambulatory monitor or event recorder at discharge^symptoms not captured in the ED"],
+  I:["Chest X-ray~shortness of breath;chest pain;CHF^cardiopulmonary symptoms"],
+  B:["Bedside echo~structural heart disease;CHF;palpitations during exertion;sudden cardiac death^exertional symptoms or structural disease concern","Device interrogation~pacemaker or ICD^has a pacemaker or ICD"],
+  R:["CHA2DS2-VASc and HAS-BLED~irregular;AFib^new or known AFib or flutter"]},
+cough:{
+  n:"Uncomplicated viral URI in a well-appearing patient usually needs no testing.",
+  L:["Influenza and COVID testing~fever;myalgias;sick contacts;loss of taste or smell^results change treatment (antivirals, high-risk, admitted)","RSV testing~@old;COPD;CHF^older or high-risk adult","CBC and BMP~shortness of breath;immunocompromise;fever^ill-appearing or admission possible","Sputum culture and TB evaluation (AFB x3, airborne isolation)~night sweats;weight loss;TB exposure;hemoptysis^TB risk factors","Pertussis PCR~coughing fits with post-tussive vomiting^paroxysmal cough","Procalcitonin and blood cultures~shortness of breath;immunocompromise^pneumonia requiring admission"],
+  E:["Pulse oximetry~shortness of breath;wheezing^any respiratory distress"],
+  I:["Chest X-ray~fever;shortness of breath;chest pain;hemoptysis;night sweats;weight loss;pleuritic;immunocompromise;sputum production^abnormal vitals, focal lung findings, hemoptysis, or high-risk host","CT chest~hemoptysis;weight loss^hemoptysis or a mass concern"],
+  B:["Lung POCUS~shortness of breath;pleuritic^effusion or consolidation"],
+  R:["CURB-65 or PSI~fever;sputum production^pneumonia disposition"]},
+htn:{
+  n:"ACEP: in asymptomatic elevated BP, routine screening for end-organ injury is not required. Order tests only when symptoms or findings suggest it.",
+  L:["BMP (creatinine)~decreased urine output;confusion;CKD;headache;chest pain;shortness of breath^symptoms of end-organ injury, or poor follow-up","Urinalysis (protein, blood)~decreased urine output;leg swelling;CKD^renal injury concern","Troponin~chest pain;shortness of breath^cardiac symptoms","CBC with smear, LDH, haptoglobin~confusion;decreased urine output^thrombotic microangiopathy concern",HCGc,"Preeclampsia labs (CBC, LFTs, creatinine, urine protein:creatinine)~pregnancy or delivery;preeclampsia;@pregnant^pregnant or within 6 weeks postpartum","Urine drug screen~cocaine;stimulant^stimulant use"],
+  E:["ECG~chest pain;shortness of breath^cardiac symptoms or LVH evaluation"],
+  I:["Chest X-ray~shortness of breath;chest pain^pulmonary edema or mediastinal widening","CT head~headache;confusion;focal weakness;vision changes^neurologic symptoms","CTA chest, abdomen, and pelvis~tearing chest or back pain^dissection concern"],
+  B:["Fundoscopy or ocular POCUS~headache;vision changes^papilledema or hypertensive retinopathy"]},
+syncope:{
+  L:["!BMP^electrolytes, glucose, renal function",POCG,"!CBC^occult bleeding",HCG,"Troponin~chest pain;palpitations before the event;shortness of breath;exerting;CHF;structural heart disease;aortic stenosis;CAD^cardiac features, or as part of the Canadian Syncope Risk Score","BNP~shortness of breath;CHF;structural heart disease^heart failure or structural disease","Type and screen and stool guaiac~melena or hematochezia^GI bleeding","D-dimer~shortness of breath;chest pain^PE possible"],
+  E:["!12-lead ECG^QTc, Brugada, pre-excitation, HCM, AV block, ARVC epsilon waves","!Cardiac monitoring^admitted or higher-risk patients, telemetry or extended monitoring"],
+  I:["CT head~head injury;focal weakness after the event;headache;anticoagulant^trauma with the event, new deficit, or anticoagulated","CTA chest~shortness of breath;chest pain^PE concern after D-dimer","CTA chest and abdomen~abdominal or back pain^AAA or dissection concern"],
+  B:["!Orthostatic vital signs","Bedside echo~exerting;aortic stenosis;structural heart disease;shortness of breath;sudden cardiac death^exertional syncope, murmur, or dyspnea","Aorta POCUS~abdominal or back pain^AAA concern"],
+  R:["!Canadian Syncope Risk Score^for disposition after a nondiagnostic ED evaluation","San Francisco Syncope Rule^alternative risk tool"]},
+leg_swelling:{
+  L:["D-dimer~prior DVT;surgery or major trauma;immobilization;active cancer;estrogen;pregnancy or delivery;clotting disorder;family history of clots^Wells 'DVT unlikely'","CBC and BMP~fever;CKD;CHF;liver disease^infection or volume overload","BNP~orthopnea;weight gain;CHF;shortness of breath^bilateral swelling with heart failure features","Albumin and LFTs~liver disease^low protein states","Urinalysis (protein)~CKD;weight gain^nephrotic concern","CK~recent injury;numbness or weakness^compartment syndrome or rhabdomyolysis concern","PT/INR~anticoagulant^on warfarin"],
+  E:["ECG~chest pain;shortness of breath^PE or cardiac symptoms"],
+  I:["Venous duplex ultrasound~calf;thigh;whole leg;recent immobilization;surgery;active cancer^Wells 'DVT likely' or positive D-dimer","Arterial duplex or CTA with ankle-brachial index~cold or pale foot;foot pain at rest;calf pain with walking;peripheral arterial disease^acute or chronic limb ischemia","CTA chest~chest pain;shortness of breath^PE concern","Popliteal ultrasound~pain behind the knee;Baker cyst^ruptured Baker cyst"],
+  B:["Two-region compression POCUS~calf;thigh;whole leg^DVT concern when formal ultrasound is delayed","Doppler pulses and ABI~cold or pale foot;foot pain at rest^ischemia"],
+  R:["!Wells criteria for DVT^sets D-dimer vs ultrasound first"]},
+headache:{
+  n:"Typical primary headache with a normal neuro exam and no red flags usually needs no imaging.",
+  L:["CBC, BMP~fever;confusion;immunocompromise^systemic illness","ESR and CRP~jaw claudication;scalp tenderness;a new headache pattern after age 50^giant cell arteritis concern",HCGc,"Carboxyhemoglobin~others at home with headaches^CO exposure","PT/INR~anticoagulant^on warfarin with head CT planned","Preeclampsia labs (CBC, LFTs, creatinine, urine protein)~pregnancy or delivery;@pregnant^pregnant or postpartum (preeclampsia)"],
+  E:[],
+  I:["Noncontrast CT head~thunderclap;worst headache;syncope at onset;onset with exertion or sex;focal weakness;confusion;seizure;vision changes;a new headache pattern after age 50;recent head trauma;anticoagulant;immunocompromise;active cancer;worse lying down^ACEP: new sudden severe headache, abnormal neuro exam, age over 50 with a new headache, or immunocompromise","CTA head and neck~thunderclap;neck pain;intracranial aneurysm;polycystic kidney disease;family history of aneurysm^SAH workup (alternative to LP after a negative CT) or dissection concern","MRI brain with MRV~pregnancy or delivery;worse lying down or on waking;idiopathic intracranial hypertension;vision changes^venous sinus thrombosis or IIH concern","CT or MRI with contrast~active cancer;immunocompromise^mass or abscess concern"],
+  B:["Lumbar puncture with opening pressure~fever;neck stiffness;confusion;thunderclap;worst headache;immunocompromise^meningitis or SAH with CT over 6 hours from onset negative","Intraocular pressure~pain behind one eye with a red eye^acute angle-closure glaucoma","Ocular POCUS (ONSD)~vision changes;worse lying down^raised intracranial pressure"],
+  R:["!Ottawa SAH Rule^for acute nontraumatic headache peaking within 1 hour, alert, age 15 and over","SNNOOP10 red flags^screens for secondary headache"]},
+head_injury:{
+  L:["PT/INR, CBC~anticoagulant;antiplatelet;bleeding disorder^on anticoagulation or antiplatelets, or a bleeding disorder",POCG.replace('!',''),"Serum ethanol~alcohol or drug use^intoxication confounding the exam","Type and screen~anticoagulant;bleeding disorder^anticoagulated with possible bleed"],
+  E:["ECG~lost consciousness before the injury;palpitations or chest pain;warning symptoms^syncope may have caused the fall"],
+  I:["Noncontrast CT head~loss of consciousness;amnesia;vomiting;worsening headache;confusion;seizure;focal weakness;anticoagulant;antiplatelet;bleeding disorder;a fall from height;MVC;@old;acting abnormally^positive Canadian CT Head Rule, PECARN, or any anticoagulation","CT cervical spine~neck pain;a fall from height;MVC;@old;confusion^NEXUS or Canadian C-spine Rule not satisfied","CT maxillofacial~face^facial deformity or tenderness","Observation or repeat CT head^anticoagulated with a negative first CT, per local policy"],
+  B:[],
+  R:["!Canadian CT Head Rule (adults) or PECARN (under 18)^decides imaging for minor head injury","NEXUS or Canadian C-spine Rule~neck pain^c-spine imaging decision"]},
+neck_injury:{
+  L:["CBC, ESR, CRP~fever;IV drug use;immunocompromise^epidural abscess or discitis concern","Blood cultures~fever;IV drug use^spinal infection concern"],
+  E:[],
+  I:["CT cervical spine~an MVC;a fall;a diving injury;midline posterior neck;numbness or tingling in the arms;weakness in the arms or legs;not ambulatory at the scene;ankylosing spondylitis;@old^NEXUS or Canadian C-spine Rule positive","MRI cervical spine~numbness or tingling in the arms;weakness in the arms or legs;bowel or bladder changes;fever;IV drug use;ankylosing spondylitis or RA^neuro deficit, cord injury, or infection concern","CTA neck~headache, dizziness, or vision changes after the injury;neck stiffness with headache^cervical artery dissection (Denver criteria)","Plain films~lifting;no injury^nontraumatic pain with neither CT nor MRI indicated"],
+  B:[],
+  R:["!Canadian C-spine Rule or NEXUS^for alert, stable trauma patients"]},
+dizzy:{
+  L:[POCG,"!BMP","CBC~lightheadedness;decreased oral intake;vague^presyncope or anemia",HCGc,"Troponin~chest pain;palpitations;syncope^cardiac features"],
+  E:["!ECG~lightheadedness;vague;chest pain;palpitations;syncope^presyncope or nonvestibular dizziness","Cardiac monitoring~palpitations;syncope^arrhythmia concern"],
+  I:["MRI brain with DWI~continuous;double vision;slurred speech;facial droop;focal weakness;difficulty walking;headache;neck pain;AFib;prior stroke^acute vestibular syndrome with a central HINTS or neuro findings (CT misses most posterior strokes)","CTA head and neck~recent neck trauma or chiropractic manipulation;neck pain;double vision;difficulty walking^vertebral dissection or posterior circulation stroke","Noncontrast CT head~headache;anticoagulant^headache or anticoagulated; does not exclude posterior stroke"],
+  B:["!Orthostatic vital signs~lightheadedness;decreased oral intake^presyncope","Dix-Hallpike~brief and triggered by position^BPPV (then Epley)","HINTS plus (head impulse, nystagmus, test of skew, bedside hearing)~continuous;a spinning sensation^acute continuous vertigo; reliable only by a trained examiner"],
+  R:["TiTrATE approach (timing, triggers, targeted exam)^sorts vestibular vs central vs presyncope"]},
+stroke:{
+  L:["!Point-of-care glucose before any thrombolytic^the only lab required before thrombolysis unless a coagulopathy is suspected","!CBC with platelets","!BMP","!PT/INR and PTT","!Troponin",HCGc,"Type and screen^thrombolytic or intervention candidate","Serum ethanol and urine drug screen~cocaine;confusion^stimulant use or uncertain history","Anti-Xa or drug-specific level~anticoagulant^on a DOAC; do not delay imaging"],
+  E:["!12-lead ECG^AFib, ischemia; do not delay thrombolysis","!Cardiac monitoring"],
+  I:["!Noncontrast CT head immediately (door-to-CT under 20 minutes)^hemorrhage exclusion before thrombolytics","!CTA head and neck^LVO screen for thrombectomy","CT perfusion or MRI DWI/FLAIR~symptoms that came and went^wake-up stroke, unknown onset, or late window (6 to 24 hours)","CTA chest~chest pain;neck pain^dissection with stroke"],
+  B:["NIHSS^serial exams","Swallow screen before anything by mouth"],
+  R:["!NIHSS and last known well^set thrombolysis and thrombectomy eligibility","Thrombolytic inclusion and exclusion checklist~surgery or a major procedure;GI or GU bleeding;prior intracranial hemorrhage;head trauma;bleeding disorder;anticoagulant^any contraindication flagged in the history"]},
+numbness:{
+  L:["Point-of-care glucose","BMP with calcium, magnesium, phosphate~anxiety or rapid breathing;weakness^electrolyte cause","B12, folate, TSH, A1c~diabetes;B12 deficiency;alcohol use^peripheral neuropathy workup (often outpatient)","Lyme serology~rash in the same area^tick exposure"],
+  E:[],
+  I:["Stroke imaging: CT head and CTA head and neck~one side of the body;facial droop;slurred speech;vision changes;whole side of the body^acute unilateral symptoms (follow the stroke pathway)","Emergent MRI spine~bowel or bladder changes;saddle anesthesia;weakness;back pain;neck pain^cord compression or cauda equina","MRI brain~multiple sclerosis;vision changes^demyelination"],
+  B:["Forced vital capacity and negative inspiratory force~numbness spreading upward from the feet;difficulty breathing or swallowing^Guillain-Barré (intubate if FVC under 20 mL/kg)","Lumbar puncture~numbness spreading upward from the feet;a recent viral illness;recent vaccination^Guillain-Barré (albuminocytologic dissociation)","Post-void residual~bowel or bladder changes;saddle anesthesia^cauda equina screen"],
+  R:[]},
+weakness:{
+  L:["!CBC","!BMP with magnesium and phosphate",POCG,"Urinalysis~urinary symptoms;fever;falls;confusion^infection, especially in older adults","CK~myalgias;dark urine;falls;true muscle weakness^rhabdomyolysis or myositis","TSH~thyroid disease;weight loss^thyroid cause","Troponin~chest pain;shortness of breath;@old^atypical ACS in older adults","Cortisol~adrenal insufficiency;recently stopped steroids;chronic steroids^adrenal crisis","Lactate, blood cultures~fever;confusion^sepsis","Hemoccult and type and screen~melena^GI bleeding","Influenza and COVID testing~fever;cough;myalgias^viral illness"],
+  E:["!ECG^hyperkalemia, ischemia, arrhythmia"],
+  I:["Chest X-ray~cough;fever;shortness of breath^pneumonia","CT head~focal weakness;confusion;falls^neuro finding or fall with head strike","MRI spine~ascending weakness;focal weakness^cord process"],
+  B:["Orthostatic vital signs~lightheadedness on standing;decreased oral intake;vomiting;diarrhea^volume depletion","Forced vital capacity and NIF~double vision or droopy eyelids;ascending weakness;difficulty swallowing or breathing;myasthenia gravis^neuromuscular respiratory failure","Lumbar puncture~ascending weakness or numbness^Guillain-Barré"],
+  R:[]},
+ams:{
+  L:["!Point-of-care glucose immediately","!CBC","!CMP with calcium, magnesium","!Urinalysis","!VBG with lactate","Ammonia~liver disease^hepatic encephalopathy (a normal level does not exclude it)","TSH~@old^older adult with unexplained delirium","Serum ethanol, osmolality, acetaminophen and salicylate levels~alcohol use;drug use;possible ingestion^ingestion concern","Urine drug screen~drug use;possible ingestion^unclear exposure","Blood cultures~fever;immunocompromise;cough;urinary symptoms^sepsis concern","Troponin~@old^older adult (silent ACS)","Drug levels (antiseizure, lithium, digoxin)~seizure disorder;psychiatric illness^on level-monitored medications","PT/INR~anticoagulant;liver disease^anticoagulated or liver disease"],
+  E:["!ECG^QRS and QTc widening with toxins, ischemia"],
+  I:["Noncontrast CT head~head trauma;focal weakness;anticoagulant;falls;seizure activity;headache;@old;dependent^trauma, deficit, anticoagulation, or no clear cause","Chest X-ray~cough;fever^pneumonia","MRI brain~immunocompromise^encephalitis or posterior reversible encephalopathy"],
+  B:["Lumbar puncture~fever;headache;immunocompromise^meningitis or encephalitis after CT if indicated","EEG~seizure activity;seizure disorder^nonconvulsive status epilepticus"],
+  R:["CAM-ICU or 4AT^delirium screen"]},
+seizure:{
+  n:"ACEP: in a first unprovoked seizure back to baseline, check glucose, sodium, and pregnancy; other labs and ED imaging are case by case.",
+  L:[POCG,"!BMP with calcium and magnesium^sodium is the key value",HCG,"Antiseizure drug levels~missed antiseizure;seizure disorder;antiseizure medication^on a level-monitored drug (phenytoin, valproate, carbamazepine)","CBC~fever^infection","CK and lactate~more than one seizure^prolonged seizure or rhabdomyolysis","Serum ethanol and urine drug screen~alcohol use or withdrawal;drug use^substance-related seizure","Prolactin (within 20 minutes)~warning symptoms;shaking lasting^seizure vs syncope uncertain (limited use)","Preeclampsia labs and magnesium plan~pregnancy or delivery;@pregnant^eclampsia (pregnant 20 weeks or more, or postpartum)"],
+  E:["!ECG^syncope mimic, QTc, Brugada"],
+  I:["Noncontrast CT head~head injury;focal weakness after the event;headache;fever;anticoagulant;brain tumor or neurosurgery;prior head injury;more than one seizure;alcohol use disorder^first seizure, new deficit, trauma, anticoagulation, or a changed pattern","MRI brain (outpatient if well)^first unprovoked seizure"],
+  B:["Lumbar puncture~fever;neck stiffness;immunocompromise^CNS infection","EEG~prolonged confusion after the event;more than one seizure^not back to baseline (nonconvulsive status)"],
+  R:[]},
+abd_pain:{
+  L:["!CBC","!CMP (with LFTs)","!Lipase",HCG,"!Urinalysis","Lactate~pain out of proportion;AFib;fever^mesenteric ischemia or sepsis concern","Troponin and ECG~epigastrium;chest pain;@old;diabetes^possible ACS presenting as abdominal pain","Type and screen~hematemesis;melena or hematochezia;AAA^bleeding or vascular emergency","Gonorrhea and chlamydia NAAT, wet prep~vaginal discharge^pelvic source","Stool C. difficile~recent antibiotics;diarrhea^C. difficile risk","Quantitative beta-hCG~prior ectopic;@pregnant^positive hCG (ectopic workup)"],
+  E:["ECG~epigastrium;chest pain;@old^atypical ACS"],
+  I:["CT abdomen and pelvis with IV contrast~@old;pain out of proportion;inability to pass flatus;fever;right lower quadrant;left lower quadrant;prior abdominal surgery;immunocompromise;diverticulitis^older age, peritonitis, obstruction, or a broad differential","CTA abdomen (mesenteric)~pain out of proportion;AFib^mesenteric ischemia","RUQ ultrasound~right upper quadrant;jaundice;gallstones^biliary source","Pelvic ultrasound (transvaginal)~vaginal bleeding;vaginal discharge;@pregnant;prior ectopic^pelvic source or pregnancy","Ultrasound for appendicitis~@child;@pregnant;pain that moved to the right lower quadrant^children or pregnancy before CT","Scrotal ultrasound with Doppler~testicular pain^torsion concern","Upright chest X-ray~peptic ulcer disease;NSAID use^perforation (CT is more sensitive)"],
+  B:["FAST and aorta POCUS~AAA;lightheadedness;@old^AAA or free fluid","Bedside RUQ POCUS~right upper quadrant^gallstones","Pelvic exam~vaginal discharge;vaginal bleeding^pelvic source"],
+  R:["Alvarado or Pediatric Appendicitis Risk Calculator~right lower quadrant;pain that moved^appendicitis risk"]},
+vomiting:{
+  L:["!BMP^electrolytes, AKI, anion gap",HCG,"Point-of-care glucose~diabetes^DKA screen","CBC~fever;hematemesis^infection or bleeding","Lipase and LFTs~abdominal pain;alcohol use^pancreatic or biliary source","Urinalysis with ketones~decreased urine output;diabetes^dehydration or DKA","Beta-hydroxybutyrate and VBG~diabetes^DKA","Troponin~chest pain;diabetes;@old^atypical ACS","Type and screen~hematemesis^upper GI bleed"],
+  E:["ECG~chest pain;@old;diabetes^ACS or QTc before antiemetics"],
+  I:["CT abdomen and pelvis~bilious emesis;abdominal distension;abdominal pain that began before the vomiting;prior abdominal surgery^obstruction or surgical abdomen","CT head~headache;recent head injury;neck stiffness^intracranial cause","Abdominal X-ray (obstruction series)~abdominal distension^if CT is unavailable"],
+  B:["Orthostatic vital signs~dizziness;decreased urine output;inability to keep down fluids^volume depletion","Oral challenge before discharge^tolerating fluids"],
+  R:[]},
+diarrhea:{
+  n:"Acute watery diarrhea without red flags rarely needs stool testing.",
+  L:["BMP~lightheadedness;decreased urine output;@old;vomiting^dehydration or AKI","CBC~blood in stool;fever^invasive or hemolytic process","Stool C. difficile toxin/PCR~recent antibiotics;a recent hospitalization;prior C. difficile;nursing facility^3 or more unformed stools in 24 h with risk","Stool culture or GI pathogen panel~blood in stool;fever;recent travel;immunocompromise;untreated water;suspect food;tenesmus^bloody stool, fever, over 7 days, travel, immunocompromise","Ova and parasites~untreated water;recent travel^more than 7 days or water exposure","Lactate~abdominal pain out of proportion^mesenteric ischemia","Shiga toxin testing, smear, LDH~blood in stool;decreased urine output^HUS concern (especially children)"],
+  E:[],
+  I:["CT abdomen and pelvis~abdominal pain out of proportion;abdominal pain;IBD;fever;@old^colitis, ischemia, megacolon, or abscess"],
+  B:["Orthostatic vital signs~lightheadedness;decreased urine output^volume depletion"],
+  R:[]},
+gi_bleed:{
+  L:["!CBC (repeat hemoglobin)","!BMP (BUN to creatinine ratio)","!PT/INR and PTT","!Type and crossmatch^2 units if unstable","LFTs~varices or cirrhosis;alcohol use^liver disease","Lactate~lightheadedness;syncope^hypoperfusion","Troponin~chest pain;shortness of breath;syncope^demand ischemia","Stool guaiac~black tarry stool;iron or bismuth^confirm melena (iron and bismuth mimic it)"],
+  E:["ECG~chest pain;lightheadedness;syncope;@old^ischemia from anemia","Cardiac monitoring~lightheadedness;syncope^instability"],
+  I:["CTA abdomen and pelvis~bright red blood per rectum;maroon stool;syncope;lightheadedness^brisk lower GI bleed when localization changes management","CTA (aortoenteric fistula)~an aortic graft^prior aortic graft"],
+  B:["Orthostatic vital signs~lightheadedness^volume status","IVC and cardiac POCUS~lightheadedness;syncope^volume status in shock"],
+  R:["!Glasgow-Blatchford score^upper GI bleed; 0 to 1 may be outpatient","Oakland score~bright red blood per rectum;maroon stool^lower GI bleed discharge"]},
+flank:{
+  L:["!Urinalysis",HCG,"!BMP (creatinine)^AKI changes imaging contrast and disposition","CBC~fever or chills^infection","Urine culture~fever or chills;dysuria;recurrent UTIs^infection with stone","Lactate and blood cultures~fever or chills^obstructed infected stone (urologic emergency)"],
+  E:[],
+  I:["Renal and bladder ultrasound (POCUS or formal)^hydronephrosis; first-line in younger adults, pregnancy, and recurrent stones","Noncontrast low-dose CT abdomen and pelvis~fever or chills;a single kidney or transplant;abdominal or back pain in an older patient;@old;first^first stone, older age, fever, or uncertain diagnosis","CT abdomen with contrast or CTA~abdominal or back pain in an older patient;AAA;syncope^AAA mimic"],
+  B:["Aorta POCUS~abdominal or back pain in an older patient;AAA;@old^AAA mimicking renal colic","Bladder scan~inability to urinate^retention"],
+  R:["STONE score^likelihood of an uncomplicated stone"]},
+uti:{
+  n:"Uncomplicated cystitis in a nonpregnant woman can be diagnosed clinically; urine culture is optional.",
+  L:["!Urinalysis with microscopy",HCG,"Urine culture~fever or chills;flank pain;@m;recurrent UTIs;an indwelling catheter;a urologic abnormality;immunocompromise;@pregnant;diabetes;recent antibiotics^complicated UTI: men, pregnancy, pyelonephritis, catheter, recent antibiotics","Gonorrhea and chlamydia NAAT~vaginal discharge;penile discharge;a new sexual partner;concern for STI;testicular pain^STI possible","Wet prep or vaginitis panel~vaginal discharge;vaginal itching^vaginitis","CBC, BMP~fever or chills;flank pain;nausea or vomiting;confusion^pyelonephritis or sepsis","Lactate and blood cultures~confusion;fever or chills^sepsis"],
+  E:[],
+  I:["Renal ultrasound or CT~flank pain;kidney stones;fever or chills^obstruction, abscess, or failure to improve","Scrotal ultrasound~testicular pain^epididymitis vs torsion"],
+  B:["Post-void residual~BPH;perineal or rectal pain^retention"],
+  R:[]},
+retention:{
+  L:["!Urinalysis and culture","!BMP (creatinine)^post-obstructive AKI","CBC~fever^infection"],
+  E:[],
+  I:["Emergent MRI lumbar spine~back pain;leg weakness or numbness;saddle anesthesia;spinal disease^cauda equina or cord compression","Renal ultrasound~hematuria^hydronephrosis or a clot"],
+  B:["!Bladder scan (post-void residual)^over 300 mL supports retention","Foley catheter (coude if BPH)^decompression; record volume"],
+  R:[]},
+testicular:{
+  L:["Urinalysis~dysuria;penile discharge;fever^epididymitis or UTI","Gonorrhea and chlamydia NAAT~penile discharge;a new sexual partner;prior STI^under 35 or STI risk"],
+  E:[],
+  I:["!Scrotal ultrasound with Doppler^do not delay urology if TWIST is high; torsion is a clinical diagnosis","CT abdomen and pelvis~abdominal pain;hernia^incarcerated hernia or referred pain","CT pelvis~perineal pain or swelling^Fournier gangrene"],
+  B:[],
+  R:["TWIST score~sudden onset;nausea or vomiting;swelling^high score: urology immediately"]},
+constipation:{
+  n:"Simple constipation with a benign exam rarely needs testing.",
+  L:["BMP with calcium and magnesium~vomiting;hypothyroidism;decreased oral intake^electrolyte cause or dehydration","TSH~hypothyroidism^thyroid cause","CBC~blood in stool;unintentional weight loss;fever^bleeding or malignancy"],
+  E:[],
+  I:["CT abdomen and pelvis~vomiting;inability to pass flatus;abdominal distension;fever;prior bowel obstruction;@old;unintentional weight loss^obstruction, volvulus, or malignancy","Abdominal X-ray~abdominal distension^obstruction or volvulus screen when CT unavailable","Emergent MRI spine~leg weakness or numbness;urinary retention^cord compression"],
+  B:["Rectal exam^impaction, mass, blood","Bladder scan~urinary retention^retention from impaction"],
+  R:[]},
+hematuria:{
+  L:["!Urinalysis with microscopy^confirms RBCs (not myoglobin)","Urine culture~dysuria;frequency;fever^infection","!BMP (creatinine)","CBC~clots;lightheadedness;easy bruising^significant bleeding","PT/INR~anticoagulant;easy bruising^anticoagulated or coagulopathy",HCGc,"CK~strenuous exercise^exertional rhabdomyolysis (dipstick positive, few RBCs)","Complement, ASO, urine protein:creatinine~a recent sore throat or skin infection;swelling of the face or legs^glomerulonephritis"],
+  E:[],
+  I:["CT urogram~painless bleeding;tobacco use;bladder or kidney cancer;occupational chemical exposure;@old^painless gross hematuria (malignancy until proven otherwise; often outpatient)","Noncontrast CT abdomen and pelvis~flank pain^stone","CT abdomen and pelvis with contrast~recent trauma^renal injury","Renal ultrasound~inability to urinate^clot retention or obstruction"],
+  B:["Bladder scan~inability to urinate;clots^clot retention (3-way catheter and irrigation)"],
+  R:[]},
+rectal:{
+  L:["CBC~heavy bleeding;lightheadedness^significant bleeding","CBC, BMP, lactate~fever;rapidly spreading redness or pain^perirectal abscess or Fournier gangrene","PT/INR~anticoagulant^anticoagulated","Gonorrhea, chlamydia NAAT, syphilis, HSV~STI risk^proctitis","Type and screen~heavy bleeding;lightheadedness^significant bleeding"],
+  E:[],
+  I:["CT pelvis with contrast~fever;rapidly spreading redness or pain;immunocompromise;diabetes;prior perirectal abscess^deep (ischiorectal, supralevator) abscess or necrotizing infection"],
+  B:["!External exam and digital rectal exam^fissure, thrombosed hemorrhoid, abscess","Anoscopy~bright red blood;pain with bowel movements;tissue protruding^source of bleeding","Bedside ultrasound~perianal swelling^abscess size and depth"],
+  R:[]},
+vag_bleed:{
+  L:["!Urine or serum hCG","!CBC","Quantitative beta-hCG~a positive home pregnancy test;prior ectopic;an IUD;@pregnant^positive pregnancy test","Blood type and Rh~a positive home pregnancy test;known Rh-negative blood type;@pregnant^pregnant (anti-D if Rh-negative)","Type and screen~soaking more than one pad an hour;lightheadedness;syncope^heavy bleeding","PT/INR, PTT, fibrinogen~a bleeding disorder;anticoagulant;soaking more than one pad an hour^coagulopathy or massive bleeding","TSH~PCOS^ovulatory dysfunction","Gonorrhea and chlamydia NAAT~vaginal discharge;bleeding after intercourse;fever^cervicitis"],
+  E:[],
+  I:["Transvaginal pelvic ultrasound~a positive home pregnancy test;abdominal or pelvic pain;shoulder pain;prior ectopic;fibroids;postmenopausal;@pregnant^intrauterine pregnancy confirmation, ectopic, fibroids, endometrial thickness"],
+  B:["FAST (Morison pouch)~shoulder pain;syncope;lightheadedness;a positive home pregnancy test^ruptured ectopic","!Speculum exam^source, os, tissue, volume"],
+  R:[]},
+pelvic:{
+  L:["!Urine or serum hCG","!Urinalysis","!Gonorrhea and chlamydia NAAT","Wet prep or vaginitis panel~vaginal discharge;vaginal itching;odor^vaginitis","HIV and syphilis~new or multiple partners;prior STI^STI screening","CBC~fever;sudden onset;lightheadedness or syncope^PID with systemic signs, torsion, or rupture","Quantitative beta-hCG~a missed or late period;prior ectopic^positive hCG"],
+  E:[],
+  I:["Transvaginal ultrasound with Doppler~sudden onset;shoulder pain;ovarian cysts;a missed or late period;prior ectopic;fever;nausea^torsion, ectopic, tubo-ovarian abscess, or ruptured cyst","CT abdomen and pelvis~right lower quadrant;fever^appendicitis or abscess when ultrasound is nondiagnostic"],
+  B:["!Pelvic exam^cervical motion tenderness, adnexal mass","FAST~lightheadedness or syncope;shoulder pain^hemoperitoneum"],
+  R:[]},
+breast:{
+  L:["Milk or abscess culture~no improvement on antibiotics;prior mastitis^failed therapy or abscess drained","CBC and blood cultures~rapidly spreading redness;lightheadedness;fever^systemic illness"],
+  E:[],
+  I:["Breast ultrasound~a lump;swelling;no improvement on antibiotics^abscess","Diagnostic mammogram (outpatient)~a lump;nipple discharge;breast cancer^mass, or inflammatory breast cancer if not breastfeeding"],
+  B:["Bedside ultrasound~a lump;swelling^abscess for aspiration"],
+  R:[]},
+eye:{
+  L:["ESR and CRP~jaw claudication or scalp tenderness^giant cell arteritis (vision loss over 50)","CBC and blood cultures~fever with eyelid swelling^orbital cellulitis","Point-of-care glucose and BMP~diabetes^vascular causes"],
+  E:[],
+  I:["CT orbits with contrast~fever with eyelid swelling;pain with eye movement^orbital cellulitis","CT orbits (noncontrast)~trauma;grinding or hammering metal^globe rupture or intraocular foreign body (no MRI if metal)","Ocular POCUS~flashes or floaters;curtain over vision;vision loss^retinal or vitreous detachment, vitreous hemorrhage","MRI brain and orbits~pain with eye movement;double vision^optic neuritis or cranial nerve palsy","CTA head~double vision;headache^aneurysm with third nerve palsy"],
+  B:["!Visual acuity each eye","!pH before and after irrigation~chemical exposure^irrigate first, then check pH","Fluorescein exam with slit lamp~foreign body sensation;contact lens use;trauma;photophobia;redness^abrasion, ulcer, Seidel sign","Intraocular pressure~halos around lights;headache;nausea;glaucoma^angle closure (avoid if globe rupture possible)","Pupils and swinging flashlight test~vision loss^afferent pupillary defect"],
+  R:[]},
+sore_throat:{
+  L:["Rapid strep (culture if negative in children)~fever;swollen lymph nodes;strep exposure;@child^Centor/McIsaac 2 or more","Monospot or EBV serology~fatigue;swollen lymph nodes^mononucleosis","Gonorrhea pharyngeal NAAT~@adult^sexual exposure","HIV~rash;fatigue^acute retroviral syndrome","CBC and blood cultures~neck swelling or stiffness;shortness of breath or stridor^deep space infection or Lemierre"],
+  E:[],
+  I:["CT neck with contrast~trismus;muffled voice;neck swelling or stiffness;drooling;difficulty swallowing;pain worse on one side^peritonsillar, parapharyngeal, or retropharyngeal abscess","Lateral soft tissue neck X-ray~drooling;muffled voice^epiglottitis screen (avoid delaying airway management)"],
+  B:["Intraoral ultrasound~pain worse on one side;trismus^peritonsillar abscess","Flexible nasopharyngolaryngoscopy (ENT)~drooling;shortness of breath or stridor;muffled voice^epiglottitis or supraglottitis"],
+  R:["!Centor or McIsaac score^decides whether to test for strep"]},
+ear:{
+  n:"Otitis media and externa are clinical diagnoses.",
+  L:["CBC, ESR, CRP~swelling or redness behind the ear;diabetes;immunocompromise^mastoiditis or necrotizing otitis externa","Glucose~diabetes^necrotizing otitis externa"],
+  E:[],
+  I:["CT temporal bones with contrast~swelling or redness behind the ear;facial weakness;severe headache;diabetes^mastoiditis or necrotizing otitis externa","CT head~severe headache;facial weakness^intracranial complication"],
+  B:["Otoscopy^TM, canal, vesicles (Ramsay Hunt)","Tuning fork (Weber and Rinne)~hearing loss^sudden sensorineural hearing loss (urgent ENT, steroids)"],
+  R:[]},
+epistaxis:{
+  n:"Most anterior epistaxis needs no labs.",
+  L:["CBC~lightheadedness;bleeding elsewhere;easy bruising;liver disease^heavy or recurrent bleeding","PT/INR~anticoagulant;liver disease^on warfarin or liver disease","Type and screen~lightheadedness;hematemesis^significant blood loss","Platelet function or von Willebrand panel (outpatient)~easy bruising;a bleeding disorder^suspected bleeding disorder"],
+  E:[],
+  I:["CT angiography~prior nosebleeds;HHT^recurrent posterior bleeding for embolization"],
+  B:["Nasal speculum exam after clot evacuation^anterior vs posterior source"],
+  R:[]},
+dental:{
+  n:"Routine dental pain needs no ED testing.",
+  L:["CBC~fever;facial swelling^systemic infection","Glucose~diabetes^uncontrolled diabetes with infection"],
+  E:[],
+  I:["CT neck or face with contrast~trismus;swelling under the tongue or jaw;difficulty swallowing;difficulty breathing;voice change;facial swelling;fever^deep space infection or Ludwig angina","Panorex~facial swelling;a broken tooth;dental trauma^abscess or fracture"],
+  B:["Bedside ultrasound~facial swelling^abscess vs cellulitis"],
+  R:[]},
+oral_swelling:{
+  L:["CBC~fever;dental pain;poor dentition^infection","C4 level (C1 inhibitor if low)~hereditary angioedema;prior angioedema^suspected hereditary or acquired angioedema","Tryptase (within 3 hours)~hives;itching;throat tightness^anaphylaxis","Blood cultures~fever;IV drug use^deep space infection with systemic illness"],
+  E:[],
+  I:["CT neck with contrast~fever;dental pain;a recent dental infection;trismus;floor of the mouth;jaw;neck^Ludwig angina or deep neck abscess (only if the airway is safe)"],
+  B:["Flexible laryngoscopy~voice change;noisy breathing or stridor;difficulty swallowing;drooling^laryngeal edema (airway assessment)","Bedside ultrasound~cheek;jaw;neck^abscess"],
+  R:[]},
+allergic:{
+  n:"Anaphylaxis is a clinical diagnosis; treat before testing.",
+  L:["Serum tryptase (within 1 to 3 hours)~throat tightness;shortness of breath or wheezing;lightheadedness or syncope;vomiting^anaphylaxis (confirms mast cell activation)","C4 level~angioedema;an ACE inhibitor;lip or tongue swelling^angioedema without hives"],
+  E:["ECG and cardiac monitoring~lightheadedness or syncope;a beta-blocker;@old^anaphylaxis with cardiovascular symptoms or after epinephrine in older adults"],
+  I:[],
+  B:["Observation period (4 to 6 hours after epinephrine)~throat tightness;shortness of breath or wheezing;lightheadedness or syncope;symptoms returning^biphasic reaction risk"],
+  R:[]},
+back_pain:{
+  n:"ACEP and ACR: no imaging for nontraumatic back pain under 6 weeks without red flags.",
+  L:["CBC, ESR, CRP~fever;IV drug use;a recent spinal procedure;immunocompromise;a history of cancer;unintentional weight loss;pain at night^infection or malignancy","Blood cultures~fever;IV drug use^epidural abscess","Urinalysis~dysuria;hematuria^renal source"],
+  E:[],
+  I:["Emergent MRI spine with and without contrast~saddle anesthesia;urinary retention;bowel incontinence;leg weakness;fever;IV drug use;a history of cancer;a recent spinal procedure^cauda equina, epidural abscess, or metastatic compression","CT abdomen and pelvis or CTA~abdominal pain;tearing pain;AAA;@old^AAA or dissection","Lumbar spine X-ray or CT~recent trauma;osteoporosis or chronic steroids^fracture risk"],
+  B:["Post-void residual~urinary retention or incontinence;saddle anesthesia;leg weakness^cauda equina screen (over 200 mL is concerning)","Aorta POCUS~abdominal pain;AAA;@old^AAA"],
+  R:[]},
+ext_injury:{
+  L:["CK~a crush injury;pain out of proportion^compartment syndrome or rhabdomyolysis","CBC, PT/INR~anticoagulant^anticoagulated with hematoma or fracture"],
+  E:[],
+  I:["Plain films of the injured area (2 or more views, plus joint above and below)~deformity;swelling;bruising;inability to use the limb;a fall onto an outstretched hand;a fall;a direct blow;a crush injury;elbow;wrist;hip;shoulder;forearm;knee^bony tenderness, deformity, or loss of function (Ottawa knee rule for the knee)","Scaphoid views~a fall onto an outstretched hand;wrist^snuffbox tenderness (splint and repeat films or MRI if negative)","CT or MRI~hip;inability to use the limb^occult hip fracture with negative films","CTA~deformity;numbness or tingling;an open wound;a crush injury^hard signs of vascular injury or ABI under 0.9"],
+  B:["Compartment pressures~pain out of proportion to the injury;a crush injury^compartment syndrome","Ankle-brachial index~deformity;knee;numbness or tingling^knee dislocation or vascular concern","Bedside ultrasound~forearm;knee^fracture, effusion, foreign body"],
+  R:["Ottawa knee rule~knee^knee imaging decision"]},
+ankle:{
+  L:["CK~a crush injury^crush injury"],
+  E:[],
+  I:["Ankle X-ray~lateral ankle;medial ankle;unable to bear weight;deformity^Ottawa ankle rule positive","Foot X-ray~midfoot;base of the fifth metatarsal;toes;heel;unable to bear weight^Ottawa foot rule positive","Tibia/fibula X-ray~knee pain^Maisonneuve (proximal fibula tenderness)","CT foot~midfoot;a crush injury^Lisfranc injury with normal films"],
+  B:["Thompson test~a pop at the time of injury;heel^Achilles rupture"],
+  R:["!Ottawa ankle and foot rules^decide imaging (not for under 2 or intoxicated)"]},
+joint:{
+  L:["CBC, ESR, CRP~fever;swelling;redness;warmth;a prosthetic joint;IV drug use;immunocompromise^septic arthritis concern","Uric acid~gout;great toe^supports gout (normal during flares in up to 30%)","Gonorrhea and chlamydia NAAT~STI risk;urethral discharge;rash^disseminated gonococcal infection","Lyme serology~a recent tick bite^Lyme arthritis","Blood cultures~fever;IV drug use;a prosthetic joint^septic arthritis"],
+  E:[],
+  I:["X-ray of the joint~recent trauma;gout;pseudogout;osteoarthritis;swelling^fracture, chondrocalcinosis, erosions","Joint ultrasound~hip;swelling^effusion to guide aspiration"],
+  B:["Arthrocentesis: cell count, Gram stain and culture, crystals~fever;swelling;warmth;redness;inability to move the joint;a prosthetic joint;IV drug use^any hot swollen joint without a clear diagnosis (prosthetic joints: ortho)"],
+  R:["Kocher criteria (children)~hip;@child^septic hip vs transient synovitis"]},
+mvc:{
+  L:["CBC, BMP~not ambulatory at the scene;high speed;ejection;intrusion;abdominal pain;chest pain^significant mechanism or symptoms","Type and screen~abdominal pain;chest pain;high speed;ejection;intrusion;anticoagulant^possible operative or transfusion need","PT/INR~anticoagulant^anticoagulated","Urinalysis~abdominal pain;back pain^renal or bladder injury (gross hematuria)","Serum ethanol~alcohol or drug use^intoxication",HCG,"Lactate~high speed;ejection^occult shock","LFTs and lipase~abdominal pain;@child^solid organ injury"],
+  E:["ECG and troponin~chest pain^blunt cardiac injury"],
+  I:["Chest X-ray~chest pain;shortness of breath;high speed;ejection;rollover^significant mechanism or chest findings","CT head~loss of consciousness;headache;vomiting;anticoagulant;@old^Canadian CT Head Rule","CT cervical spine~neck pain;numbness or weakness;rollover;ejection;@old;loss of consciousness^NEXUS or Canadian C-spine Rule","CT chest, abdomen, and pelvis with contrast~abdominal pain;chest pain;back pain;high speed;intrusion;ejection;rollover;death of another occupant;not ambulatory^high-energy mechanism or torso findings","CT thoracic and lumbar spine~back pain;ejection;rollover^spine tenderness or high mechanism (reformats from torso CT)","Extremity X-rays~extremity pain^extremity tenderness or deformity"],
+  B:["!eFAST^pneumothorax, hemothorax, pericardial and intraperitoneal fluid"],
+  R:["Canadian CT Head Rule and Canadian C-spine Rule (adults) or PECARN (under 18)^head and neck imaging decisions"]},
+fall:{
+  L:["!CBC","!BMP",POCG,"CK~a long time on the floor^rhabdomyolysis","Urinalysis~urinary symptoms;confusion;fever^infection precipitating the fall","PT/INR~anticoagulant^anticoagulated","Troponin~loss of consciousness;chest pain or palpitations^syncope or ACS","Drug levels~sedative^level-monitored medications"],
+  E:["!ECG^syncope or arrhythmia as the cause"],
+  I:["CT head~head strike;headache;confusion;anticoagulant;antiplatelet;unwitnessed;loss of consciousness^ACEP: low threshold over 65 (Canadian CT Head Rule excludes age over 65)","CT cervical spine~neck pain;head strike;confusion^NEXUS not met, low threshold in older adults","Pelvis and hip X-ray~hip pain;inability to bear weight^hip fracture (CT or MRI if films negative and still cannot bear weight)","Chest X-ray~cough;fever;chest^pneumonia or rib fractures","X-ray of tender areas~wrist;shoulder;knee;back^fracture"],
+  B:["!Orthostatic vital signs","Timed up and go or gait assessment before discharge^safe to go home"],
+  R:[]},
+burn:{
+  L:["Carboxyhemoglobin (co-oximetry)~enclosed space exposure;soot;loss of consciousness;singed facial hair^inhalation or CO exposure","Lactate~enclosed space exposure^cyanide (lactate over 8 suggests it)","CBC, BMP~blistering^burns over 10 to 20% TBSA","CK and urinalysis~an electrical injury^electrical injury (rhabdomyolysis)","Troponin~an electrical injury;palpitations^electrical injury with chest pain or ECG changes",HCGc],
+  E:["ECG~an electrical injury;palpitations;enclosed space exposure^all electrical injuries over household voltage or symptoms","Cardiac monitoring~an electrical injury;loss of consciousness^high-voltage injury or abnormal ECG"],
+  I:["Chest X-ray~enclosed space exposure;cough or shortness of breath;hoarseness^inhalation injury baseline"],
+  B:["Fiberoptic laryngoscopy~hoarseness;singed facial hair;soot in the mouth^airway edema (early intubation if present)","!TBSA estimate (rule of nines or Lund-Browder)^fluids and burn center criteria","pH of the wound~a chemical burn^irrigate until neutral"],
+  R:["Burn center referral criteria^face, hands, feet, genitals, joints, electrical, chemical, inhalation, or partial thickness over 10%"]},
+bite:{
+  n:"Most bites need no labs; imaging is for fractures, foreign bodies, and deep infection.",
+  L:["Wound culture~fever;spreading redness;drainage^infected bite","CBC, blood cultures~fever;asplenia;immunocompromise;liver disease^systemic infection (Capnocytophaga risk)"],
+  E:[],
+  I:["X-ray of the area~hand;finger;a human;a cat;limited finger movement^fracture, tooth fragment, or osteomyelitis (fight bite)"],
+  B:["!Rabies risk assessment~a bat;a wild animal;not vaccinated;unknown;not available for observation^PEP decision with the health department","Exploration through full range of motion~hand;finger;limited finger movement^tendon or joint involvement"],
+  R:[]},
+laceration:{
+  n:"Simple lacerations need no testing.",
+  L:["CBC, PT/INR~anticoagulant;persistent bleeding^persistent bleeding on anticoagulants"],
+  E:[],
+  I:["X-ray~glass;metal;a possible foreign body;a crush component^radiopaque foreign body or fracture (glass over 2 mm is usually visible)","Ultrasound~wood;a possible foreign body^radiolucent foreign body"],
+  B:["Wound exploration in a bloodless field~hand;finger;weakness or difficulty moving;numbness^tendon, nerve, or joint involvement"],
+  R:[]},
+abscess:{
+  n:"Simple abscesses and cellulitis need no labs.",
+  L:["CBC, BMP, lactate~fever;lightheadedness;pain out of proportion;diabetes;immunocompromise^systemic illness or necrotizing infection concern","Wound culture~prior MRSA;prior abscesses;IV drug use;close contacts^recurrent or failed treatment","Blood cultures~fever;lightheadedness;immunocompromise^systemic illness","CRP and CK~pain out of proportion to appearance^LRINEC for necrotizing infection"],
+  E:[],
+  I:["CT with IV contrast~pain out of proportion to appearance;neck;groin;buttock^necrotizing infection or deep abscess (do not delay surgery)","X-ray~hand;foot;a recent bite or wound^gas, foreign body, osteomyelitis"],
+  B:["!Bedside ultrasound^abscess vs cellulitis, size, and depth"],
+  R:["LRINEC~pain out of proportion to appearance^necrotizing infection (rule-out is unreliable)"]},
+rash:{
+  n:"Most rashes are clinical diagnoses.",
+  L:["CBC with platelets~petechiae or purpura;fever;mucosal involvement;blistering^meningococcemia, TTP, ITP, or SJS/TEN","CMP~blistering or skin peeling;mucosal involvement;new medications^SJS/TEN or DRESS (eosinophils, LFTs)","Blood cultures~fever;petechiae or purpura;rapid spread^meningococcemia or toxic shock","PT/INR, fibrinogen~petechiae or purpura^DIC","Syphilis testing (RPR/treponemal)~rash on the palms and soles^secondary syphilis","Rickettsial and Lyme serology~a tick bite^tick-borne illness (treat empirically)","Rapid strep~sore throat^scarlet fever","CK~pain out of proportion to the rash^necrotizing infection"],
+  E:[],
+  I:["CT with IV contrast~pain out of proportion to the rash^necrotizing soft tissue infection"],
+  B:["Lumbar puncture~fever;petechiae or purpura^meningococcal disease","Nikolsky sign^SJS/TEN vs SSSS"],
+  R:["SCORTEN~blistering or skin peeling;mucosal involvement^SJS/TEN severity"]},
+fb:{
+  L:[],
+  E:[],
+  I:["X-ray neck, chest, and abdomen (AP and lateral)~swallowed;a button battery;a magnet;a coin;metal^location (button battery halo sign); emergent removal if in the esophagus","CT neck or chest~drooling or inability to swallow;chest pain;glass;food^radiolucent object or perforation concern","Chest X-ray with inspiratory and expiratory views~shortness of breath or stridor^aspirated foreign body (CT or bronchoscopy if high suspicion)","X-ray of the area~in the skin;glass;metal^soft tissue foreign body","Ultrasound~in the skin;wood^radiolucent foreign body","X-ray (pelvis and abdomen)~in the rectum or vagina^location and perforation"],
+  B:["Fluorescein and slit lamp, lid eversion~in the eye^corneal or conjunctival foreign body, rust ring, Seidel sign"],
+  R:[]},
+wound_check:{
+  n:"Usually no testing.",
+  L:["Wound culture~drainage;fever^infected wound with purulence","CBC~fever^systemic signs"],
+  E:[],
+  I:["Bedside or formal ultrasound~swelling;drainage^abscess under the wound"],
+  B:[],
+  R:[]},
+hyperglycemia:{
+  L:["!Point-of-care glucose","!BMP (anion gap)","!Urinalysis (ketones)","Beta-hydroxybutyrate and VBG~vomiting;abdominal pain;shortness of breath;type 1;prior DKA;an SGLT2 inhibitor;an insulin pump^DKA concern (euglycemic DKA on SGLT2i)","Serum osmolality~confusion;type 2;@old^HHS","Magnesium and phosphate~vomiting;prior DKA^DKA repletion","CBC~fever;cough;dysuria^infection trigger","Lipase~abdominal pain^pancreatitis","Troponin~shortness of breath;@old^silent ACS trigger","Blood cultures~fever^infection trigger",HCGc],
+  E:["ECG~vomiting;confusion;@old^potassium effects or ACS trigger"],
+  I:["Chest X-ray~cough;fever;shortness of breath^pneumonia trigger"],
+  B:["Hourly glucose and BMP every 2 to 4 hours~vomiting;type 1;prior DKA^DKA or HHS on an insulin infusion"],
+  R:[]},
+hypoglycemia:{
+  L:["!Point-of-care glucose (repeat every 1 to 2 hours)","BMP~CKD;vomiting;a sulfonylurea^renal clearance of insulin and sulfonylureas","CBC, urinalysis~decreased oral intake;vomiting^infection trigger","Serum ethanol~alcohol use^alcohol-related hypoglycemia",TOXS,"Insulin, C-peptide, sulfonylurea screen~@adult^nondiabetic or unexplained hypoglycemia (draw while low)"],
+  E:["ECG~loss of consciousness;seizure^ischemia or arrhythmia"],
+  I:["CT head~loss of consciousness;seizure;confusion^persistent deficit or trauma after glucose correction"],
+  B:["Observation with serial glucose~a sulfonylurea;long-acting insulin;recurrent episodes;intentional insulin overdose^prolonged risk (sulfonylureas often need admission and octreotide)"],
+  R:[]},
+abn_labs:{
+  L:["!Repeat the abnormal value (consider a free-flowing or whole-blood sample)^excludes hemolysis or artifact","!BMP with magnesium","CBC~a low hemoglobin;bleeding^anemia evaluation","Iron studies, B12, folate, reticulocyte count~a low hemoglobin^anemia type before transfusion","Hemoccult~a low hemoglobin;bleeding^GI loss","Type and screen~a low hemoglobin;bleeding^transfusion possible","Serum and urine osmolality, urine sodium~an abnormal sodium^hyponatremia workup","TSH and cortisol~an abnormal sodium^hyponatremia causes","Urinalysis and renal ultrasound~an elevated creatinine;decreased urine output^AKI workup (obstruction)","Repeat INR, CBC~an elevated INR;warfarin^supratherapeutic INR","Serial troponin~an elevated troponin;chest pain^delta defines acute injury","CK~muscle cramps;weakness^rhabdomyolysis"],
+  E:["ECG~an abnormal potassium;an elevated troponin;palpitations;chest pain;an abnormal sodium^potassium, calcium, or troponin abnormality"],
+  I:["Chest X-ray~shortness of breath;CHF^volume overload","CT head~an elevated INR;confusion^bleeding concern with supratherapeutic INR"],
+  B:[],
+  R:[]},
+sickle:{
+  L:["!CBC with reticulocyte count^compare with baseline hemoglobin","!BMP","!Type and screen (extended phenotype-matched)","LFTs and bilirubin, LDH~abdominal pain or fullness;new fatigue or pallor^hemolysis, hepatic sequestration","Blood cultures~fever^functional asplenia (cover encapsulated organisms)","Urinalysis~fever^infection source","Troponin~chest pain^ACS mimic","Parvovirus B19~new fatigue or pallor^aplastic crisis (low reticulocytes)"],
+  E:["ECG~chest pain^ischemia"],
+  I:["!Chest X-ray~chest pain;cough;shortness of breath;fever^acute chest syndrome (new infiltrate)","Noncontrast CT head then MRI~focal weakness or numbness;severe headache^stroke (exchange transfusion)","Abdominal ultrasound~abdominal pain or fullness^splenic sequestration, cholecystitis","CT pulmonary angiogram~shortness of breath;chest pain^PE vs acute chest syndrome","MRI~joints^osteomyelitis or AVN"],
+  B:["Pulse oximetry~shortness of breath;chest pain^acute chest syndrome","Incentive spirometry^prevents acute chest syndrome"],
+  R:[]},
+dialysis:{
+  L:["!BMP (potassium first, a whole-blood VBG or i-STAT is fastest)","!CBC","Troponin~chest pain;shortness of breath^ACS (interpret against baseline)","Blood cultures from line and periphery~fever;access pain or redness^line or access infection","Peritoneal fluid cell count, Gram stain, culture~cloudy peritoneal fluid;abdominal pain;home or peritoneal dialysis^peritonitis (over 100 WBC, over 50% PMN)","PT/INR~anticoagulant;bleeding from the access^bleeding","Magnesium and phosphate~weakness;palpitations^electrolytes"],
+  E:["!ECG^hyperkalemia (do not wait for labs if peaked T waves or wide QRS)","Cardiac monitoring~palpitations;weakness;a missed or shortened session^hyperkalemia risk"],
+  I:["Chest X-ray~shortness of breath;chest pain;swelling^volume overload","Access duplex ultrasound~loss of thrill in the access^access thrombosis (vascular surgery or IR)"],
+  B:["Lung POCUS and IVC~shortness of breath;swelling^volume overload","Pericardial POCUS~chest pain;shortness of breath^uremic pericardial effusion"],
+  R:[]},
+etoh:{
+  L:[POCG,"Serum ethanol~head injury;a fall^exam not improving as expected or unclear history","BMP~vomiting;daily drinking^electrolytes, anion gap","Serum osmolality~other drug use^toxic alcohol concern (osmolar gap)",TOXS,"Lipase and LFTs~abdominal pain;pancreatitis;cirrhosis^pancreatitis or hepatitis","CBC and type and screen~hematemesis^upper GI bleed","Magnesium and phosphate~daily drinking;prior withdrawal^malnutrition"],
+  E:["ECG~chest pain;other drug use^ischemia or toxic co-ingestion"],
+  I:["CT head~head injury;a fall;seizure;anticoagulant^injury in an intoxicated patient (clinical rules do not apply)","CT cervical spine~head injury;a fall^cannot be cleared clinically while intoxicated"],
+  B:["Serial exams with reassessment for clinical sobriety^the exam must improve as ethanol falls"],
+  R:[]},
+withdrawal:{
+  L:["!BMP with magnesium and phosphate",POCG,"CBC~confusion;hallucinations^infection or anemia","LFTs and lipase~abdominal pain^hepatitis or pancreatitis","Serum ethanol^withdrawal can begin with a positive level","Urine drug screen~benzodiazepine use;other drug use^co-occurring withdrawal","CK~seizure;confusion^rhabdomyolysis","Troponin~chest pain^ACS"],
+  E:["ECG~palpitations;chest pain^arrhythmia or QTc before medications"],
+  I:["CT head~seizure;confusion^first withdrawal seizure, focal findings, or head trauma"],
+  B:["Lumbar puncture~confusion^fever or meningismus with delirium"],
+  R:["!CIWA-Ar (or SAWS) and PAWSS^severity and complicated-withdrawal risk"]},
+overdose:{
+  L:["!Acetaminophen level (4 hours after ingestion, or now if time unknown)","!Salicylate level","!BMP (anion gap)",POCG,"!Serum ethanol","!Serum osmolality^osmolar gap for toxic alcohols",HCG,"VBG and lactate~confusion or drowsiness;shortness of breath;tinnitus^acid-base","LFTs and PT/INR~acetaminophen or aspirin co-ingestion^acetaminophen hepatotoxicity","CK~confusion or drowsiness;seizure^rhabdomyolysis","Specific drug levels (lithium, digoxin, valproate, iron, carbamazepine)~a known substance^level-monitored agent ingested","Repeat salicylate level every 2 hours~tinnitus;acetaminophen or aspirin co-ingestion^until falling"],
+  E:["!ECG^QRS over 100 ms, QTc, R in aVR, bradycardia","!Cardiac monitoring"],
+  I:["Chest X-ray~shortness of breath^aspiration or noncardiogenic edema","Abdominal X-ray~a known substance^iron, packets, or radiopaque pills","CT head~confusion or drowsiness;seizure^trauma or a structural cause"],
+  B:["Poison center consult: 1-800-222-1222^for all significant ingestions"],
+  R:["Rumack-Matthew nomogram~acetaminophen;a known time of ingestion^single acute acetaminophen ingestion with a known time"]},
+psych:{
+  n:"ACEP: routine labs are not required for medical clearance in alert, cooperative patients with normal vital signs and no medical complaints; order what the history and exam suggest.",
+  L:["Point-of-care glucose~inability to care for self;auditory or visual hallucinations^altered or new psychosis",TOXS,"Serum ethanol~substance use^intoxication affecting assessment","Urine drug screen~substance use;paranoia;auditory or visual hallucinations^substance-induced psychosis (rarely changes management)",HCGc,"Medication levels (lithium, valproate)~bipolar disorder;psychiatric medication^on level-monitored medication","CBC and BMP~inability to care for self;@old^new psychiatric symptoms over 40 or medical concern","TSH~decreased need for sleep;anxiety^first-episode mania or anxiety"],
+  E:["ECG~psychiatric medication^QTc before antipsychotics"],
+  I:["CT head~auditory or visual hallucinations;@old^new psychosis over 40, focal findings, or trauma"],
+  B:[],
+  R:["!Columbia Suicide Severity Rating Scale (C-SSRS) or ED-SAFE screen^suicide risk"]},
+fever:{
+  L:["!CBC with differential","!CMP","!Lactate^sepsis screen","!Blood cultures x2 before antibiotics~chills;rigors;immunocompromise;active chemotherapy;IV drug use;an indwelling line;a prosthetic heart valve;confusion^sepsis, endocarditis risk, neutropenia, or a line","Urinalysis and culture~dysuria;flank pain;confusion;@old^urinary source","Influenza and COVID testing~cough;sore throat;sick contacts^respiratory viral","Procalcitonin~cough;shortness of breath^bacterial pneumonia uncertainty","Malaria smear or rapid test x3~recent travel^travel to an endemic area","HIV and syphilis~night sweats;weight loss^possible HIV","Repeat blood cultures (3 sets)~IV drug use;a prosthetic heart valve;recent dental work^endocarditis","PT/INR~rash;confusion^DIC or sepsis","Stool studies~diarrhea^infectious diarrhea"],
+  E:["ECG~a prosthetic heart valve;IV drug use^endocarditis (new PR prolongation suggests root abscess)"],
+  I:["!Chest X-ray~cough;shortness of breath;@old;immunocompromise;active chemotherapy^respiratory symptoms, older age, or no source","CT abdomen and pelvis~abdominal pain;flank pain;vomiting^abdominal source","CT head before LP~confusion;immunocompromise^altered, immunocompromised, focal deficit, or papilledema","Echocardiogram (TTE then TEE)~IV drug use;a prosthetic heart valve;recent dental work^endocarditis concern"],
+  B:["Lumbar puncture~headache;neck stiffness;confusion^meningitis (antibiotics first, never delay)","Bedside ultrasound~skin redness or a wound;joint pain^abscess or effusion"],
+  R:["!qSOFA and SIRS (or local sepsis screen)^sepsis risk","MASCC score~active chemotherapy^febrile neutropenia risk"]},
+heat:{
+  L:["!BMP","!CK^rhabdomyolysis","!CBC","LFTs~confusion;seizure;absence of sweating^heat stroke (AST and ALT peak at 24 to 48 hours)","PT/INR, fibrinogen~confusion;seizure^DIC in heat stroke","Urinalysis~dark urine;decreased urine output^myoglobinuria","Lactate~confusion;syncope^hypoperfusion","Urine drug screen~stimulant use^sympathomimetic contribution"],
+  E:["ECG~confusion;syncope;stimulant use;an anticholinergic^arrhythmia, ischemia, or potassium effects"],
+  I:["CT head~confusion;seizure^altered mental status not resolving with cooling"],
+  B:["!Core (rectal) temperature^over 40 C with CNS dysfunction is heat stroke; cool first"],
+  R:[]},
+cold:{
+  L:["BMP and glucose~confusion;clumsiness or slurred speech;shivering^systemic hypothermia","CBC, PT/INR~confusion^hypothermic coagulopathy (lab values look normal when warmed)","CK~prolonged exposure^rhabdomyolysis","Serum ethanol and drug screen~alcohol or drug use^intoxication","Lipase~confusion^cold-induced pancreatitis","Potassium (over 12 mmol/L argues against ECMO rescue)~confusion^severe hypothermia in arrest"],
+  E:["ECG~confusion;clumsiness or slurred speech^Osborn waves, bradycardia, AFib","Cardiac monitoring~confusion^core under 32 C (arrhythmia risk)"],
+  I:["Tc-99 bone scan or MRA (after rewarming)~blisters;skin discoloration^severe frostbite (tPA candidacy within 24 hours)"],
+  B:["!Core temperature (low-reading thermometer)"],
+  R:["Swiss staging of hypothermia~confusion;shivering^severity and rewarming method"]},
+envenom:{
+  L:["CBC with platelets~a snake;bleeding from the bite;bleeding from gums;swelling spreading^snake envenomation (repeat every 4 to 6 hours)","PT/INR, fibrinogen~a snake;bleeding from the bite;bleeding from gums;swelling spreading^venom-induced coagulopathy","BMP and CK~a snake;muscle cramps or rigidity;a spider^rhabdomyolysis or AKI","Urinalysis~a snake;bleeding from gums^myoglobinuria or hematuria","Tryptase~lip or tongue swelling;shortness of breath;a bee or wasp^anaphylaxis","Glucose~a scorpion^scorpion envenomation"],
+  E:["ECG~a scorpion;a marine animal;lightheadedness;a snake^cardiotoxic envenomation"],
+  I:["X-ray~a marine animal;a snake^retained spine or fang"],
+  B:["Mark the leading edge of swelling every 15 to 30 minutes~a snake;swelling spreading up the limb^progression guides antivenom","Hot water immersion~a marine animal^stingray or lionfish pain"],
+  R:["Snakebite severity score~a snake^antivenom decision (call poison control 1-800-222-1222)"]},
+peds_fever:{
+  L:["CBC, blood culture, procalcitonin, CRP~@neo;@infant;lethargy or hard to wake;petechial rash;prematurity^febrile infant 8 to 60 days (AAP 2021) or ill-appearing child","Urinalysis and catheter urine culture~@infant;foul-smelling urine;urinary symptoms;prior UTI;fever for 5 or more days^UTI risk (girls under 2, uncircumcised boys under 1, prior UTI)","Respiratory viral panel (influenza, COVID, RSV)~cough;congestion;sick contacts^changes treatment or infant workup","Rapid strep~sore throat^over age 3 with pharyngitis","Kawasaki labs (CBC, CRP, ESR, albumin, ALT, UA)~fever for 5 or more days;red eyes, cracked lips, or swollen hands and feet^incomplete or classic Kawasaki","BMP~decreased oral intake;decreased wet diapers;vomiting^dehydration"],
+  E:[],
+  I:["Chest X-ray~difficulty breathing;cough^hypoxia, respiratory distress, or fever with cough and leukocytosis","Echocardiogram~fever for 5 or more days;red eyes, cracked lips, or swollen hands and feet^Kawasaki"],
+  B:["Lumbar puncture~@neo;neck stiffness;seizure;lethargy or hard to wake;petechial rash^all febrile neonates under 22 days; risk-stratified 22 to 60 days"],
+  R:["!AAP 2021 febrile infant guideline (8 to 60 days) or PECARN febrile infant rule^infant fever workup"]},
+peds_resp:{
+  n:"AAP: no routine chest X-ray, viral testing, or labs for typical bronchiolitis or mild croup.",
+  L:["Respiratory viral panel~fever;sick contacts;daycare attendance^admission, cohorting, or changes treatment","VBG~pauses in breathing;retractions;fast breathing^severe distress or apnea","Pertussis PCR~vomiting after coughing;not up to date^paroxysmal cough, apnea in infants","Glucose and BMP~decreased oral intake;decreased wet diapers^dehydration"],
+  E:["Continuous pulse oximetry~retractions;fast breathing;pauses in breathing or color change;prematurity^distress, apnea risk, or high-risk history"],
+  I:["Chest X-ray~fever;fast breathing;choking episode;congenital heart disease;chronic lung disease^focal findings, unexpected severity, or foreign body (inspiratory and expiratory views)","Lateral neck X-ray~stridor;drooling^atypical croup or retropharyngeal abscess"],
+  B:["Bronchoscopy (ENT)~choking episode^suspected aspirated foreign body"],
+  R:["Westley croup score~barky cough;stridor^croup severity","Bronchiolitis severity and apnea risk~wheezing;@infant;prematurity^disposition"]},
+peds_gi:{
+  n:"AAP: mild to moderate gastroenteritis needs no labs.",
+  L:["Point-of-care glucose~lethargy;decreased oral intake^hypoglycemia","BMP~decreased urine output;lethargy;decreased tears^moderate to severe dehydration or IV fluids","Urinalysis~fever;abdominal pain^UTI","Stool studies~bloody stool;recent travel;recent antibiotics^bloody diarrhea or prolonged course","CBC, smear, creatinine~bloody stool;decreased urine output^HUS concern","Lipase and LFTs~abdominal pain^pancreatitis or hepatobiliary"],
+  E:[],
+  I:["Ultrasound for intussusception~intermittent severe pain with legs drawn up;bloody stool;lethargy^intussusception (6 months to 3 years)","Upper GI series~bilious vomiting^malrotation with volvulus (surgical emergency)","Pyloric ultrasound~projectile vomiting;@infant^pyloric stenosis (2 to 8 weeks)","Abdominal X-ray~abdominal distension;possible ingestion^obstruction or radiopaque ingestion","Appendix ultrasound~abdominal pain;fever^appendicitis"],
+  B:["Oral challenge (ondansetron then fluids)^tolerating before discharge"],
+  R:["Clinical Dehydration Scale or Gorelick score^dehydration severity"]},
+crying:{
+  L:["Urinalysis and urine culture~fever;vomiting;refusing feeds^UTI (most common occult cause)","CBC, blood culture, procalcitonin~fever;lethargy^febrile infant workup","Glucose~lethargy;refusing feeds^hypoglycemia","Skeletal survey labs (CBC, LFTs, lipase, coags, UA)~a recent fall or injury^possible non-accidental trauma"],
+  E:["ECG~breathing difficulty;crying that cannot be consoled^SVT"],
+  I:["Ultrasound for intussusception~vomiting;bloody stool;lethargy^intussusception","Upper GI series~bilious vomiting^malrotation","Skeletal survey and CT head~a recent fall or injury;lethargy^non-accidental trauma screen (under 2)"],
+  B:["!Full unclothed exam: hair tourniquet, fluorescein for corneal abrasion, inguinal hernia, testicles, fontanelle^most common identifiable causes"],
+  R:["Febrile infant guideline (8 to 60 days)~fever^infant fever workup"]},
+brue:{
+  n:"AAP 2016: lower-risk BRUE (over 60 days, born 32 weeks or later, first event, under 1 minute, no CPR by a trained responder, normal exam) needs only an ECG and optional pertussis test and brief monitoring.",
+  L:["CBC, BMP, glucose, lactate~a duration over 1 minute;more than one event;fever;abnormal movements;prior events^higher-risk BRUE","Pertussis PCR~cough;a recent illness^pertussis exposure or cough","Respiratory viral panel~a recent illness;cough^RSV apnea","Urinalysis~fever^infection","Skeletal survey and CT head~recent trauma^non-accidental trauma"],
+  E:["!12-lead ECG^long QT, WPW, cardiomyopathy","!Continuous pulse oximetry and observation (1 to 4 hours)"],
+  I:["Chest X-ray~cough;fever^pneumonia"],
+  B:["EEG~abnormal movements;more than one event^seizure"],
+  R:["!AAP lower-risk BRUE criteria^sets workup and disposition"]},
+postop:{
+  L:["CBC~fever;bleeding;lightheadedness^infection or bleeding","BMP~vomiting;inability to urinate^dehydration or AKI","Lactate and blood cultures~fever;lightheadedness^sepsis","Type and screen, PT/INR~bleeding;anticoagulant^surgical bleeding","Urinalysis~fever;inability to urinate^UTI","Troponin~chest pain;shortness of breath^postoperative MI","Wound culture~wound drainage^purulent drainage","C. difficile~fever^post-antibiotic diarrhea","Lipase~vomiting^post-procedure pancreatitis (ERCP)"],
+  E:["ECG~chest pain;shortness of breath;lightheadedness^ACS, PE, arrhythmia"],
+  I:["CT pulmonary angiogram~shortness of breath;chest pain^PE (postop is a major risk factor)","Venous duplex~leg swelling^DVT","CT of the surgical site with contrast~fever;increasing pain;vomiting;inability to pass flatus^abscess, leak, obstruction","Chest X-ray~fever;shortness of breath^atelectasis or pneumonia"],
+  B:["Bedside ultrasound of the wound~wound redness;wound drainage^collection","Bladder scan~inability to urinate^retention"],
+  R:["Call the surgical team early^surgeon-specific complications"]},
+refill:{
+  n:"Usually no testing; check what the medication itself requires.",
+  L:["Drug-specific monitoring (INR for warfarin, potassium and creatinine for ACEi/diuretics, levels for lithium or antiseizure drugs)~symptoms of the underlying condition^medication with a monitoring requirement","Point-of-care glucose~symptoms of the underlying condition^insulin or diabetes medication"],
+  E:["ECG~withdrawal symptoms^QTc before methadone or with beta-blocker or clonidine withdrawal"],
+  I:[],
+  B:["Check the state PDMP~a controlled substance^before any controlled prescription"],
+  R:[]},
+other:{
+  n:"Workup depends on the complaint; these cover the red flags in this list.",
+  L:["CBC, BMP~fever;lightheadedness^systemic symptoms","Lactate and blood cultures~fever;lightheadedness^sepsis","Troponin~chest pain;shortness of breath^cardiac symptoms","PT/INR~anticoagulant^on warfarin",HCGc],
+  E:["ECG~chest pain;shortness of breath;lightheadedness^cardiopulmonary symptoms"],
+  I:["Chest X-ray~chest pain;shortness of breath;fever^cardiopulmonary symptoms","CT head and CTA head and neck~focal weakness or numbness^stroke pathway"],
+  B:["Orthostatic vital signs~lightheadedness^volume status"],
+  R:[]}
+};
+const DXG=[['L','Labs'],['E','ECG and monitoring'],['I','Imaging'],['B','Bedside and procedures'],['R','Decision tools']];
 
 /* ---------- HPI writer ---------- */
 function build(parts){
@@ -1100,7 +1581,8 @@ function vHPI(){
     <div class="row"><button class="btn primary" type="button" data-a="copy">Copy HPI</button>
     <label class="f" style="flex:1 1 220px">Add a closing line<input id="extra" type="text" data-t="extra" value="${esc(s.extra)}" placeholder="Seen at urgent care yesterday, told to come here"></label></div>${howBox('t:extra')}</div>
   ${coach}
-  ${examCard(c)}`;}
+  ${examCard(c)}
+  ${dxCard(c)}`;}
 function examItems(c){return (c.ex||[]).map((raw,i)=>({i,it:P(raw)})).filter(x=>visible(x.it));}
 function examCard(c){
   const xs=examItems(c);if(!xs.length)return'';
@@ -1109,6 +1591,67 @@ function examCard(c){
     <p class="fine">Findings to examine and document for ${esc(c.name.toLowerCase())}. Items marked Must are the ones that change management. Tap to check off.</p>
     <ul class="exam">${xs.map(x=>`<li class="${s.exDone[x.i]?'done':''}" data-a="exck" data-v="${x.i}" role="checkbox" aria-checked="${!!s.exDone[x.i]}" tabindex="0"><span class="box">${s.exDone[x.i]?'✓':''}</span><span class="t">${esc(cap(x.it.t))}${x.it.red?'<span class="must">Must</span>':''}</span></li>`).join('')}</ul>
     <div class="row"><button class="btn sm" type="button" data-a="copyex">Copy as exam template</button></div></div>`;}
+/* ---------- workup engine ---------- */
+function dxParse(raw){let t=raw,why='',trig=[];const c=t.indexOf('^');if(c>=0){why=t.slice(c+1);t=t.slice(0,c);}
+  const w=t.indexOf('~');if(w>=0){trig=t.slice(w+1).split(';').map(x=>x.trim()).filter(Boolean);t=t.slice(0,w);}
+  const it=P(t);return{base:it.red,only:it.only,t:it.t,why,trig};}
+function dxCorpus(){ // everything the history says yes to, lowercased
+  const c=cc(),out=[];if(!c)return out;
+  items().forEach(x=>{if(s.marks[x.key]==='p')out.push(x.it.t);});
+  c.sec.forEach((sec,si)=>{if(sec.k==='pick'&&s.picks[si]!=null){const r=sec.i[s.picks[si]];if(r)out.push(P(r).t);}});
+  s.qual.concat(s.loc,s.rad.filter(x=>x!=='none')).forEach(x=>out.push(x));
+  if(s.onset==='sudden')out.push('sudden onset');
+  if(s.prior==='first')out.push('first episode');
+  return out.map(x=>String(x));}
+const DXTOK={preg:'pregnancy possible',pregnant:'pregnant',old:'age 65 or older',adult:'adult',child:'under 18',infant:'under 1 year',neo:'90 days or younger',f:'female',m:'male'};
+function dxTok(k){const y=ageY();
+  switch(k){
+    case'preg':return s.sex==='female'&&s.preg!=='not'&&(y==null||(y>=10&&y<=55));
+    case'pregnant':return s.preg==='pregnant';
+    case'old':return y!=null&&y>=65;
+    case'adult':return y!=null&&y>=18;
+    case'child':return y!=null&&y<18;
+    case'infant':return y!=null&&y<1;
+    case'neo':return y!=null&&y<=90/365;
+    case'f':return s.sex==='female';
+    case'm':return s.sex==='male';}
+  return false;}
+function dxHit(trig,corp){ // first matching trigger, as the reason shown
+  const low=corp.map(x=>x.toLowerCase());
+  for(const t of trig){
+    if(t[0]==='@'){if(dxTok(t.slice(1)))return DXTOK[t.slice(1)];continue;}
+    const k=t.toLowerCase();const i=low.findIndex(x=>x.includes(k));if(i>=0)return corp[i];}
+  return null;}
+function dxList(){ // {g,label,order:[],consider:[]} for the current complaint
+  const d=s.cc?DX[s.cc]:null;if(!d)return null;const corp=dxCorpus();
+  return DXG.map(([g,label])=>{const order=[],consider=[];
+    (d[g]||[]).forEach((raw,i)=>{const x=dxParse(raw);if(!visible(x))return;x.key=g+'.'+i;
+      if(!x.trig.length){(x.base?order:consider).push(x);return;}
+      const h=dxHit(x.trig,corp);if(h){x.hit=h;order.push(x);return;}
+      if(x.trig.every(t=>t[0]==='@'))return; // age, sex, or pregnancy gate not met: not applicable
+      consider.push(x);});
+    return{g,label,order,consider};}).filter(x=>x.order.length||x.consider.length);}
+function dxLi(x,mode){const on=!!s.dxDone[x.key];
+  const tag=mode==='c'?'':x.hit?`<span class="from">+ ${esc(x.hit)}</span>`:'<span class="base">Baseline</span>';
+  const why=x.why?`<span class="why">${mode==='c'?'Consider if ':''}${esc(x.why)}</span>`:'';
+  return `<li class="${on?'done':''}" data-a="dxck" data-v="${x.key}" role="checkbox" aria-checked="${on}" tabindex="0"><span class="box">${on?'✓':''}</span><span class="t">${esc(x.t)}${tag}${why}</span></li>`;}
+function dxCard(c){
+  const L=dxList(),d=DX[s.cc];if(!L)return'';
+  const n=L.reduce((a,x)=>a+x.order.length,0),got=L.reduce((a,x)=>a+x.order.filter(y=>s.dxDone[y.key]).length,0);
+  const nc=L.reduce((a,x)=>a+x.consider.length,0);
+  return `<div class="sec dx"><h2>Next steps: workup to order<span class="aside${n&&got===n?' done':''}">${got} of ${n}</span></h2>
+    <p class="fine">Baseline tests for ${esc(c.name.toLowerCase())}, plus the ones your answers point to (marked with the answer that added them). Mark more pertinents positive and this list updates. Tap to check off what you order.</p>
+    ${d.n?`<p class="dxnote">${esc(d.n)}</p>`:''}
+    ${L.filter(x=>x.order.length).map(x=>`<div class="sub">${esc(x.label)}</div><ul class="exam">${x.order.map(y=>dxLi(y,'o')).join('')}</ul>`).join('')||'<p class="fine">Nothing to order routinely. See the conditional tests below.</p>'}
+    ${nc?`<details class="dxmore"${n?'':' open'}><summary>Consider if the picture changes (${nc})</summary>
+      ${L.filter(x=>x.consider.length).map(x=>`<div class="sub">${esc(x.label)}</div><ul class="exam">${x.consider.map(y=>dxLi(y,'c')).join('')}</ul>`).join('')}</details>`:''}
+    <div class="row"><button class="btn sm" type="button" data-a="copydx">Copy workup</button></div>
+    <p class="fine">From Tintinalli's Emergency Medicine (9th ed.), ACEP clinical policies, and the decision rules named. Follow local pathways.</p></div>`;}
+function dxText(){
+  const L=dxList()||[];const any=Object.keys(s.dxDone).length>0;const lines=[];
+  L.forEach(x=>{const pool=x.order.concat(x.consider).filter(y=>any?s.dxDone[y.key]:x.order.includes(y));
+    if(pool.length)lines.push(x.label+': '+pool.map(y=>y.t).join('; '));});
+  return (any?'Workup ordered:\n':'Workup:\n')+lines.join('\n');}
 function needCC(){return `<h1 class="step">Pick a complaint first</h1><p class="lede">The questions here depend on the chief complaint.</p><button class="btn primary" type="button" data-a="go" data-v="1">Choose a complaint</button>`;}
 
 /* ---------- render ---------- */
@@ -1131,7 +1674,7 @@ function hasStep(i){const c=cc();
   if(i===3)return Object.keys(s.marks).length>0;return false;}
 
 function toggle(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}
-function resetCC(){Object.assign(s,{apain:'',idet:{},exDone:{},side:'',loc:[],qual:[],rad:[],sev:null,agg:[],rel:[],picks:{},marks:{},det:{},resp:'',lkw:'',dirty:false});}
+function resetCC(){Object.assign(s,{apain:'',idet:{},exDone:{},dxDone:{},side:'',loc:[],qual:[],rad:[],sev:null,agg:[],rel:[],picks:{},marks:{},det:{},resp:'',lkw:'',dirty:false});}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1600);}
 function copyText(text,msg){const done=()=>toast(msg);const fall=()=>{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){toast('Copy failed. Select the text and copy it manually.');}t.remove();};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fall);else fall();}
 function copy(){
@@ -1156,6 +1699,8 @@ document.addEventListener('click',e=>{
   else if(a==='rebuild'){s.dirty=false;}
   else if(a==='copy'){copy();return;}
   else if(a==='exck'){if(s.exDone[v])delete s.exDone[v];else s.exDone[v]=true;}
+  else if(a==='dxck'){if(s.dxDone[v])delete s.dxDone[v];else s.dxDone[v]=true;}
+  else if(a==='copydx'){copyText(dxText(),'Workup copied');return;}
   else if(a==='copyex'){const c=cc();copyText('Exam findings to document:\n'+examItems(c).map(x=>'- '+cap(x.it.t)+': ***').join('\n'),'Exam template copied');return;}
   else if(a==='clear'){newPatient();return;}
   else return;

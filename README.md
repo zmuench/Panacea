@@ -4,7 +4,7 @@ Clinical documentation and residency planning tools.
 
 | App | Path | What it does |
 |---|---|---|
-| Hx | `/hx/` | HPI builder: chief complaint → pertinent positives/negatives → HPI |
+| Hx | `/hx/` | HPI builder: chief complaint → pertinent positives/negatives → HPI, then the exam to document and the workup to order for all 71 complaints (labs, ECG and monitoring, imaging, bedside procedures, decision rules): baseline tests plus tests added by the answers (each tagged with the pertinent, story choice, age, sex, or pregnancy status that added it), conditional tests under Consider, checkable, with Copy workup |
 | Px | `/px/` | Exam builder: focused exams by complaint, plus ICU, comprehensive neuro and NIHSS |
 | Tracing | `/tracing/` | EKG dictation through Dubin’s five steps (rate, rhythm, axis, hypertrophy, infarction) with hover example strips; writes the full read and impression |
 | Silhouette | `/silhouette/` | Chest X-ray read: film check, then ABCDE with an absent/present prompt for each finding and schematic hover diagrams (after Herring’s Learning Radiology); writes the report and impression |
