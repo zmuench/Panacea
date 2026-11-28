@@ -141,6 +141,7 @@ p.ca{color:var(--amber)}
 details.more summary{cursor:pointer;font-weight:700;font-size:.95rem;padding:4px 0}
 details.more[open] summary{margin-bottom:6px}
 .tcards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.sec h3 small.opt{font-weight:400;font-size:.78rem;color:var(--muted);margin-left:6px}
 </style>
 </head>
 <body>
@@ -330,14 +331,14 @@ function paneCause(){
 function panePt(){
   return ph(2,'Patient','These rule agents out, or call for a lower dose. Mark what applies.')+
   `<div class="chips">${MODS.map(([k,t,s])=>`<button type="button" class="chip" data-mod="${k}" aria-pressed="${has(k)}">${esc(t)}${s?`<small>${esc(s)}</small>`:''}</button>`).join('')}</div>`+
-  (APP.scores?`<div class="sec"><h3>${APP.scores.h}</h3><div class="row"><label class="in"><span>${APP.scores.a}</span><input inputmode="numeric" data-k="score0" value="${esc(S.score0)}" placeholder="0–10"></label><label class="in"><span>${APP.scores.b}</span><input inputmode="numeric" data-k="score1" value="${esc(S.score1)}" placeholder="0–10"></label></div></div>`:'')+
   foot(['cause','Cause'],['tried','Tried'])}
 function paneTried(){
   if(!S.cause)return ph(3,'What’s been tried','Pick a cause first.')+foot(['cause','Cause'],null);
   const lad=inLadder(),others=Object.keys(RX).filter(k=>!lad.includes(k));
-  return ph(3,'What’s been tried','Mark each agent he has had and how it went. Nothing needed for ones he hasn’t.')+
+  return ph(3,'What’s been tried','Mark each agent he has had and how it went. Nothing needed for ones he hasn’t. If nothing has been given yet, skip to Next.')+
   ladder().map(([tier,ids])=>`<div class="sec"><h3>${esc(tier)}</h3>${ids.map(id=>rxCard(id,{})).join('')}</div>`).join('')+
   `<details class="sec more"${others.some(k=>S.tried[k])?' open':''}><summary>Other agents</summary>${others.map(id=>rxCard(id,{})).join('')}</details>`+
+  (APP.scores?`<div class="sec"><h3>${APP.scores.h} <small class="opt">optional, only used in the note</small></h3><div class="row"><label class="in"><span>${APP.scores.a}</span><input inputmode="numeric" data-k="score0" value="${esc(S.score0)}" placeholder="0–10"></label><label class="in"><span>${APP.scores.b}</span><input inputmode="numeric" data-k="score1" value="${esc(S.score1)}" placeholder="0–10"></label></div></div>`:'')+
   foot(['pt','Patient'],['next','Next step'])}
 function paneNext(){
   if(!S.cause)return ph(4,'Next step','Pick a cause first.')+foot(['cause','Cause'],null);
