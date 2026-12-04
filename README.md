@@ -32,7 +32,8 @@ Clinical documentation and residency planning tools.
 | Rhythm 2 | `/rhythm2/` | Daily ECG curriculum through Chizner’s ECG Interpretation Made Ridiculously Simple, ending with 55 practice ECGs |
 | Systole | `/systole/` | Daily clinical cardiology curriculum through Chizner’s Clinical Cardiology Made Ridiculously Simple, for the cardiology sub-I |
 | Nenya | `/nenya/` | EM residency rank list |
+| Notebook | `/notebook/` | Notepad-style pages: bold, italic, underline and pictures (insert, drag in or paste; large photos shrunk to 1600 px), nothing else; pasted text keeps only those three styles. Save (Ctrl+S) adds the page to a searchable saved-pages list, also shown on the Notebook tab of the PANACEA page. Opens blank, asks before discarding unsaved changes, and offers back unsaved text if the tab was closed. File/Edit/View menus with print, save as copy, delete, Time/Date (F5), zoom, word wrap |
 
 Every app is a single static HTML file. No build step and no server.
-Nothing entered is sent anywhere. A/P (only when sent to ICU Rounder), ICU Rounder, Sweep, Px, Consult, Spectrum, Ether, Primer, Rhythm, Rhythm 2, Systole, Core and Nenya save to the browser on the device you use. Sync across devices is set up once per device in the Sync section at the bottom of the PANACEA page.
+Nothing entered is sent anywhere. A/P (only when sent to ICU Rounder), ICU Rounder, Sweep, Px, Consult, Spectrum, Ether, Primer, Rhythm, Rhythm 2, Systole, Core, Nenya and Notebook save to the browser on the device you use. Sync across devices is set up once per device in the Sync section at the bottom of the PANACEA page.
 Do not enter names, MRNs, or dates of birth.
