@@ -34,6 +34,8 @@ Clinical documentation and residency planning tools.
 | Nenya | `/nenya/` | EM residency rank list |
 | Notebook | `/notebook/` | Notepad-style pages: bold, italic, underline and pictures (insert, drag in or paste; large photos shrunk to 1600 px), nothing else; pasted text keeps only those three styles. Save (Ctrl+S) adds the page to a searchable saved-pages list, also shown on the Notebook tab of the PANACEA page. Opens blank, asks before discarding unsaved changes, and offers back unsaved text if the tab was closed. File/Edit/View menus with print, save as copy, delete, Time/Date (F5), zoom, word wrap |
 
+Every page loads `/gate.js`, which sends anyone not signed in on that device to `/login/` (one shared user ID and password; Log out is in the index title bar). It is a courtesy lock, not security: the site is static and this repo is public.
+
 Every app is a single static HTML file. No build step and no server.
 Nothing entered is sent anywhere. A/P (only when sent to ICU Rounder), ICU Rounder, Sweep, Px, Consult, Spectrum, Ether, Primer, Rhythm, Rhythm 2, Systole, Core, Nenya and Notebook save to the browser on the device you use. Sync across devices is set up once per device in the Sync section at the bottom of the PANACEA page.
 Do not enter names, MRNs, or dates of birth.
