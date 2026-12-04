@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PANACEA">
+<meta name="theme-color" content="#1E3550">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>PANACEA · Log In</title>
+<style>
+:root{--title:#1E3550;--title2:#2A4A6E;--band:#3D6E9E;--band2:#2F5E8C;--ink:#1B2733;--muted:#5B6877;--line:#C9D2DB;--err:#B3261E;
+  --f:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;font:14px/1.4 var(--f);color:var(--ink);
+  background:radial-gradient(ellipse at 30% 20%,#3B6894 0%,#25476B 45%,#152A42 100%);-webkit-text-size-adjust:100%}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));padding-top:calc(24px + env(safe-area-inset-top,0px))}
+.box{width:min(380px,100%);background:#fff;border:1px solid #0F2238;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
+.hd{background:linear-gradient(var(--title2),var(--title));color:#fff;padding:22px 24px 18px;display:flex;align-items:center;gap:14px}
+.hd img{width:52px;height:52px;border-radius:8px;border:2px solid rgba(255,255,255,.25)}
+.hd h1{margin:0;font-size:22px;letter-spacing:.06em;font-weight:700}
+.hd p{margin:2px 0 0;font-size:12.5px;color:#BFD0E2}
+.band{background:linear-gradient(var(--band),var(--band2));color:#fff;font-weight:700;font-size:12.5px;padding:5px 24px;letter-spacing:.02em}
+form{padding:18px 24px 22px;display:flex;flex-direction:column;gap:12px}
+label{display:block;font-weight:600;font-size:12.5px;color:#33475B;margin-bottom:4px}
+input{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:2px;padding:7px 9px;background:#FFFDE8;color:var(--ink)}
+input:focus{outline:2px solid #8DB4DB;outline-offset:0;border-color:#6A9BCB}
+.err{display:none;background:#FDECEA;border:1px solid #F1B8B2;color:var(--err);padding:6px 9px;border-radius:2px;font-size:13px}
+.err.show{display:block}
+button{margin-top:4px;font:inherit;font-weight:700;font-size:15px;color:#fff;border:1px solid #1A4F8C;border-radius:3px;padding:9px;cursor:pointer;background:linear-gradient(#2E70B8,#1F5FA8)}
+button:hover{background:linear-gradient(#3479C2,#2266B2)}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ft{border-top:1px solid #E2E7EC;background:#F3F5F7;padding:8px 24px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between}
+.bottom{text-align:center;color:#9FB4CA;font-size:11.5px;padding:0 0 calc(14px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="box" id="box">
+    <div class="hd"><img src="/favicon.svg" alt=""><div><h1>PANACEA</h1><p>Shift tools in one place</p></div></div>
+    <div class="band">Log In</div>
+    <form id="f" autocomplete="on" novalidate>
+      <div><label for="u">User ID</label><input id="u" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" required></div>
+      <div><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+      <div class="err" id="err" role="alert">Incorrect user ID or password.</div>
+      <button type="submit">Log In</button>
+    </form>
+    <div class="ft"><span>muench.md</span><span id="clk"></span></div>
+  </div>
+</div>
+<div class="bottom">For education only. Do not enter patient identifiers.</div>
+<script>
+// Hash of "userid:password" (user ID not case-sensitive), so the pair isn't spelled out in the page source.
+const KEY='b8c400e3df8cc824e241a2d8ce6d98f075dfc18431c02b27cf32ba81e8650ec9';
+function nextUrl(){const n=new URLSearchParams(location.search).get('next')||'/';return /^\/(?!\/)/.test(n)&&!n.startsWith('/login')?n:'/'}
+try{if(localStorage.getItem('panacea.auth')==='1')location.replace(nextUrl())}catch(e){}
+async function sha(t){if(!(crypto&&crypto.subtle))return t;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const f=document.getElementById('f'),u=document.getElementById('u'),p=document.getElementById('p'),err=document.getElementById('err'),box=document.getElementById('box');
+f.addEventListener('submit',async e=>{e.preventDefault();
+  const h=await sha(u.value.trim().toLowerCase()+':'+p.value);
+  if(h===KEY){try{localStorage.setItem('panacea.auth','1')}catch(x){}location.replace(nextUrl());return}
+  err.classList.add('show');p.value='';p.focus();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')});
+[u,p].forEach(i=>i.addEventListener('input',()=>err.classList.remove('show')));
+u.focus();
+const c=document.getElementById('clk');const t=()=>c.textContent=new Date().toLocaleString([],{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});t();setInterval(t,30000);
+</script>
+</body>
+</html>

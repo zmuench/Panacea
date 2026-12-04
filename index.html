@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -164,7 +165,7 @@ code{font-family:Consolas,ui-monospace,monospace;font-size:12px;background:#EEF2
     <div class="wstab">In Basket</div>
     <div class="wstab">Schedule</div>
   </div>
-  <div class="tright"><span><b>muench.md</b></span><span class="t" id="clock"></span></div>
+  <div class="tright"><span><b>muench.md</b></span><span class="t" id="clock"></span><a href="/login/" id="logout" style="color:#C9D7E5;text-decoration:none;border:1px solid #4F7399;border-radius:3px;padding:2px 8px">Log out</a></div>
 </div>
 
 <div class="toolbar" aria-hidden="true">
@@ -380,6 +381,7 @@ pane.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)ret
   else if(b.dataset.s==='cancel'){typed={token:'',repo:''};syncErr='';show('clinical');history.replaceState(null,'','#clinical')}
   else if(b.dataset.s==='off'){if(b.dataset.armed){localStorage.removeItem(SYNC_KEY);try{localStorage.removeItem('panacea.spectrum.sync')}catch(e){}renderSync()}else{b.dataset.armed='1';b.lastChild.textContent='Click again to stop. Data on this device stays.'}}});
 
+document.getElementById('logout').addEventListener('click',()=>{try{localStorage.removeItem('panacea.auth')}catch(e){}});
 const clk=document.getElementById('clock');
 function tick(){clk.textContent=new Date().toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 tick();setInterval(tick,30000);
