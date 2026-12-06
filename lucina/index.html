@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lucina">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EBEFF2">
+<title>Lucina</title>
+<style>
+/* Lucina: obstetric emergencies in the ED. Patient and risk factors, then one of 14 emergencies (precipitous delivery, shoulder dystocia,
+   breech, cord prolapse, newborn resuscitation, postpartum hemorrhage, severe hypertension, eclampsia, maternal cardiac arrest, abruption,
+   previa, uterine inversion, amniotic fluid embolism, trauma); a running clock with time-stamped checklist, timed milestones, medications
+   adjusted for the patient with next-dose times, and a timeline note.
+   Base palette matches PANACEA; ehr.css (loaded last) applies the shared EHR look. */
+
+:root{
+  --bg:#EBEFF2;--surface:#FFFFFF;--ink:#14233A;--muted:#5A6A7E;--line:#D2DAE1;
+  --accent:#1D4ED0;--accent-ink:#FFFFFF;--accent-soft:#E1E9FB;
+  --warn:#A8261C;--warn-soft:#FBE7E5;--amber:#8A5A00;--amber-soft:#FCF0D6;--ok:#1D6E49;--ok-soft:#E1F2E9;--paper:#FBFCFD;
+  --f-body:"Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light only;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.titlerow{display:flex;align-items:center;gap:8px}
+.top h1{margin:0;font-size:1.5rem}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--muted);text-decoration:none}
+.homebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:700;font-size:.9rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:.82rem}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px;margin-top:10px}
+.stepbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.stepbtn .n{font-size:.7rem;font-weight:700;color:var(--muted)}
+.stepbtn .t{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stepbtn .sh{display:none}
+.mbar{display:none}
+.stepbtn[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.ph{display:flex;flex-direction:column;gap:3px}
+.ph .eb{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ph h2{margin:0;font-size:1.3rem}
+.ph .cue{margin:0;color:var(--muted);font-size:.9rem}
+.sec h3{margin:0 0 8px;font-size:.98rem}
+.sec{display:flex;flex-direction:column;gap:8px}
+.flab{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:.88rem;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.chip small{display:block;font-size:.72rem;opacity:.8;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.in{display:flex;flex-direction:column;gap:3px;min-width:92px;flex:1 1 92px;max-width:150px}
+.in>span{font-size:.74rem;font-weight:700;color:var(--muted)}
+.in input,.in select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:16px;width:100%;min-height:38px}
+.in input:focus,.in select:focus{outline:2px solid var(--accent);outline-offset:0}
+.in.wide{max-width:none;flex:2 1 180px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kpi{background:#F4F6F8;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.kpi.bad{background:var(--warn-soft)}.kpi.bad b{color:var(--warn)}
+.kpi.mid{background:var(--amber-soft)}.kpi.mid b{color:var(--amber)}
+.kpi.good{background:var(--ok-soft)}.kpi.good b{color:var(--ok)}
+table.set{width:100%;border-collapse:collapse;font-size:.92rem}
+table.set th,table.set td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.set th{width:34%;color:var(--muted);font-weight:700;font-size:.8rem}
+table.set td b{font-size:1.02rem}
+table.set td small{display:block;color:var(--muted)}
+.cite{font-size:.72rem;color:var(--muted);font-style:italic}
+.note-box{background:#F4F6F8;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.tcard{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;text-align:left;cursor:pointer}
+.tcard b{display:block}.tcard span{font-size:.8rem;color:var(--muted)}
+.tcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.flow{border-left:3px solid var(--accent);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:6px}
+.flow h4{margin:6px 0 0;font-size:.9rem}
+.out{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;max-height:calc(100vh - 90px);overflow:auto}
+.out h3{margin:0;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rec{border-radius:10px;padding:9px 11px;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.rec .h{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.rec .h b{font-size:.95rem}
+.rec p{margin:0;font-size:.86rem}
+.pri{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px}
+.rec.now{border-color:#E5A69F;background:#FFF7F6}.rec.now .pri{background:var(--warn-soft);color:var(--warn)}
+.rec.next{border-color:#EBCB86;background:#FFFCF4}.rec.next .pri{background:var(--amber-soft);color:var(--amber)}
+.rec.con .pri{background:var(--accent-soft);color:var(--accent)}
+.rec.ok{border-color:#A9D6BE;background:#F6FBF8}.rec.ok .pri{background:var(--ok-soft);color:var(--ok)}
+.miss{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.miss li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;cursor:pointer}
+.miss .bx{flex:none;width:18px;height:18px;border:1.5px solid #9AA9B8;border-radius:4px;margin-top:1px;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700}
+.miss li.done .bx{background:var(--ok);border-color:var(--ok)}
+.miss li.done .tx{color:var(--muted);text-decoration:line-through}
+.miss .tx small{display:block;color:var(--muted);font-size:.74rem}
+pre.dict{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:10px;padding:10px;margin:0}
+.empty{color:var(--muted);font-size:.9rem;background:#F4F6F8;border-radius:10px;padding:10px 12px}
+.pfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.fine{font-size:.76rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:700;font-size:.9rem;z-index:40}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .out{position:static;max-height:none}
+  .steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stepbtn{padding:6px}
+  .stepbtn .t{font-size:.8rem}
+  .stepbtn .lg{display:none}.stepbtn .sh{display:inline}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));gap:10px;align-items:center}
+  .mbar .mid{flex:1;font-size:.85rem;font-weight:700;color:var(--muted)}
+  .mbar .mid b{color:var(--warn)}
+  .wrap{padding-bottom:80px}
+  .out{scroll-margin-top:70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dz{display:flex;flex-direction:column;gap:6px}
+.dzi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)}
+.dzi b{display:block;font-size:.95rem}
+.dzi span{font-size:.84rem;color:var(--muted)}
+.dzi.p{border-color:var(--accent);background:var(--accent-soft)}
+.step{border-left:3px solid var(--line);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:4px}
+.step.hit{border-left-color:var(--accent)}
+.step h4{margin:0;font-size:.92rem}
+.step p{margin:0;font-size:.88rem}
+.step code{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:4px;padding:1px 5px}
+.ddl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.ddl li{padding:4px 8px;border-radius:6px;background:#F4F6F8}
+.ddl li.fit{background:var(--ok-soft)}
+.ddl li.fit::before{content:'Fits · ';font-weight:700;color:var(--ok)}
+.ddl li small{display:block;color:var(--muted);font-size:.78rem}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:.88rem;font-weight:600}
+.in.xs{max-width:110px}
+
+.steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.grp{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 2px}
+.em-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tcard.sug{border-color:var(--warn);background:#FFF7F6}
+.tcard .sg{display:block;font-size:.72rem;font-weight:700;color:var(--warn);margin-top:3px}
+.clockbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F4F6F8;border-radius:10px;padding:8px 12px}
+.clockbar .el{font:700 1.6rem/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:96px}
+.clockbar .lb{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.clockbar .sp{flex:1}
+.miss li .tm{flex:none;margin-left:auto;font:600 .74rem ui-monospace,Menlo,Consolas,monospace;color:var(--ok);padding-left:8px;white-space:nowrap}
+.marks{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.marks li{display:flex;justify-content:space-between;gap:10px;font-size:.86rem;padding:5px 9px;border-radius:7px;background:#F4F6F8}
+.marks li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.marks li.due{background:var(--amber-soft);color:var(--amber)}
+.marks li.past{background:var(--ok-soft);color:var(--ok)}
+.marks li.wait{color:var(--muted)}
+.med{border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:4px;background:var(--paper)}
+.med .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.med .h b{font-size:.95rem}
+.med .ds{font-size:.9rem;font-weight:600}
+.med p{margin:0;font-size:.82rem;color:var(--muted)}
+.med .av{font-size:.82rem;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:3px 8px}
+.med.avoid{border-color:#E5A69F}
+.med .st{font-size:.8rem;color:var(--ok);font-weight:700}
+.med .st .dd{color:var(--amber)}
+.logl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.logl li{display:flex;gap:8px}
+.logl li code{flex:none;font:600 .76rem ui-monospace,Menlo,Consolas,monospace;color:var(--muted);padding-top:2px}
+.addlog{display:flex;gap:6px}
+.addlog input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:16px;min-height:38px}
+.mbar .mid .el{font:700 .95rem ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="titlerow"><a class="homebtn" href="../#clinical" aria-label="Back to Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a><h1>Lucina</h1></div>
+      <p>Obstetric emergencies: the checklist, the clock, the doses for this patient, and the timeline note.</p>
+    </div>
+    <button class="btn" id="reset" type="button">New patient</button>
+  </header>
+  <nav class="steps" aria-label="Steps" id="steps"></nav>
+  <div class="grid">
+    <section class="pane" id="pane"></section>
+    <aside class="out" id="out" aria-label="Summary"></aside>
+  </div>
+</div>
+<div class="mbar" id="mbar"><span class="mid" id="mbarmid"></span><button class="btn primary" type="button" id="seeRecs">Summary ↓</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank=()=>({step:'pt',v:{},f:[],em:null,t0:null,done:{},log:[],given:{}});
+let S=blank();
+const n=k=>{const x=parseFloat(S.v[k]);return isFinite(x)?x:null};
+const has=k=>S.f.includes(k);
+const r0=x=>Math.round(x);
+const fx=(x,d)=>(+x.toFixed(d)).toString();
+const clk=ms=>new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const mmss=s=>{s=Math.max(0,Math.floor(s));const m=Math.floor(s/60);return (m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- patient ---------- */
+const FAC=[['htn','Hypertension / preeclampsia'],['asthma','Asthma'],['cad','Coronary or vascular disease'],['cardiac','Heart failure, bradycardia or heart block'],['rhneg','Rh-negative'],['prevcs','Prior cesarean'],['previa','Known previa'],['multi','Multiple gestation'],['gbs','GBS positive or unknown'],['magrun','Magnesium running'],['renal','Renal impairment (Cr >1.1 or oliguria)'],['mg','Myasthenia gravis'],['noiv','No IV access'],['epidural','Epidural / neuraxial']];
+const FW=[[24,.65],[26,.9],[28,1.15],[30,1.45],[32,1.8],[34,2.3],[36,2.75],[38,3.1],[40,3.45],[42,3.6]];
+function nwt(){const w=n('nwt');if(w)return{w,est:false};const g=n('ga');if(g==null)return{w:3.4,est:'term default'};
+  if(g<=24)return{w:.6,est:'est. from GA'};if(g>=42)return{w:3.6,est:'est. from GA'};
+  for(let i=1;i<FW.length;i++)if(g<=FW[i][0]){const[a,wa]=FW[i-1],[b,wb]=FW[i];return{w:+(wa+(wb-wa)*(g-a)/(b-a)).toFixed(2),est:'est. from GA'}}}
+function si(){const h=n('hr'),s=n('sbp');return h&&s?h/s:null}
+function sevBP(){const s=n('sbp'),d=n('dbp');return (s!=null&&s>=160)||(d!=null&&d>=110)}
+function hrsSinceBirth(){const t=S.v.birth;if(!t)return null;const[h,m]=t.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);let ms=Date.now()-d;if(ms<0)ms+=864e5;return ms/36e5}
+
+/* ---------- medications ---------- */
+const noIV=()=>has('noiv')?'No IV access: use oral nifedipine or obtain access':null;
+const myas=()=>has('mg')?'Myasthenia gravis: magnesium can precipitate crisis':null;
+const M={
+ oxytocin:{n:'Oxytocin',d:()=>'10 units IM, or 10–40 units in 500–1000 mL crystalloid IV, rate titrated to uterine tone',why:'First-line uterotonic once the infant is delivered. Avoid IV push (hypotension).'},
+ txa:{n:'Tranexamic acid',lad:['1 g IV over 10 min','1 g IV (second dose: still bleeding after 30 min, or rebleeding within 24 h)'],ev:30,why:'Give within 3 h of birth alongside uterotonics; reduces death from bleeding.',av:()=>{const h=hrsSinceBirth();return h!=null&&h>3?`${fx(h,1)} h since birth: no benefit shown after 3 h`:null}},
+ methergine:{n:'Methylergonovine',lad:['0.2 mg IM'],ev:120,max:'May repeat q2–4 h.',why:'Second-line for atony.',av:()=>has('htn')||sevBP()?'Hypertension or preeclampsia: contraindicated':has('cad')?'Coronary or vascular disease: contraindicated':null},
+ carboprost:{n:'Carboprost (15-methyl PGF2α)',lad:['250 mcg IM (or intramyometrial)'],ev:15,max:'Repeat q15–90 min, max 8 doses (2 mg).',why:'Second-line for atony. Diarrhea, fever and bronchospasm.',av:()=>has('asthma')?'Asthma: bronchospasm risk':null},
+ miso:{n:'Misoprostol',d:()=>'800–1000 mcg PR, or 600 mcg PO/SL, once',why:'Slower onset; useful when the others are contraindicated. Shivering and fever are common.'},
+ cryo:{n:'Cryoprecipitate',d:()=>'10 units (about 2 pools) IV when fibrinogen <200 mg/dL, or fibrinogen concentrate per local protocol',why:'Fibrinogen <200 predicts severe hemorrhage; keep it above 200.'},
+ rhig:{n:'Rh immune globulin',na:true,d:()=>'300 mcg IM within 72 h',why:'Kleihauer–Betke after large bleeds or trauma to size extra doses (300 mcg covers ~30 mL fetal whole blood).',av:()=>has('rhneg')?null:'Only if Rh-negative (not marked)'},
+ betameth:{n:'Betamethasone',lad:['12 mg IM','12 mg IM (24 h after the first)'],ev:1440,why:'Fetal lung maturity when delivery may occur within 7 days.',av:()=>{const g=n('ga');return g==null?null:(g<24||g>=34)?`GA ${g} wk: standard window is 24+0 to 33+6 wk (late preterm and periviable per OB)`:null}},
+ magneuro:{n:'Magnesium (fetal neuroprotection)',d:()=>'4 g IV over 20–30 min, then 1 g/h until delivery',why:'Reduces cerebral palsy when delivery is expected before 32 wk.',av:()=>myas()||(n('ga')!=null&&n('ga')>=32?`GA ${n('ga')} wk: neuroprotection is for <32 wk`:null)},
+ terb:{n:'Terbutaline',d:()=>'0.25 mg SC once (may give IV)',why:'Tocolysis / uterine relaxation.',av:()=>{const h=n('hr');return has('cardiac')||has('cad')?'Maternal cardiac disease':h!=null&&h>120?`Maternal HR ${h} (>120)`:null}},
+ ntg:{n:'Nitroglycerin',lad:['50–100 mcg IV','50–100 mcg IV (repeat to effect, ~200 mcg total)'],ev:2,why:'Fast uterine and cervical relaxation; watch BP.',av:()=>{const s=n('sbp');return s!=null&&s<90?`SBP ${s}: hypotension`:null}},
+ labetalol:{n:'Labetalol',lad:['20 mg IV over 2 min','40 mg IV','80 mg IV','Still ≥160/110: switch to hydralazine 10 mg IV'],ev:10,max:'Max cumulative 300 mg.',why:'Recheck BP 10 min after each dose.',av:()=>noIV()||(has('asthma')?'Asthma: avoid':has('cardiac')?'Heart failure, bradycardia or heart block: avoid':null)},
+ hydral:{n:'Hydralazine',lad:['5–10 mg IV over 2 min','10 mg IV','Still ≥160/110: switch to labetalol 20 mg IV'],ev:20,why:'Recheck BP 20 min after each dose. Maternal tachycardia and headache are common.',av:noIV},
+ nifed:{n:'Nifedipine (immediate-release)',lad:['10 mg PO','20 mg PO','20 mg PO','Still ≥160/110: labetalol 20 mg IV'],ev:20,why:'Good first choice without IV access. Recheck BP 20 min after each dose; swallow, don’t bite.'},
+ mag:{n:'Magnesium sulfate',lad:['Load 4–6 g IV over 15–20 min',''],ev:null,why:'Watch patellar reflexes, RR ≥12, urine output ≥25–30 mL/h. Therapeutic 4.8–8.4 mg/dL; reflexes are lost around 9.6–12, respiratory depression above ~12.',av:()=>myas()||(has('magrun')?'Already running: check dose and level before reloading':null)},
+ magbolus:{n:'Magnesium (recurrent seizure)',d:()=>'2–4 g IV over 5 min',why:'For a seizure on maintenance magnesium.',av:myas},
+ lorazepam:{n:'Lorazepam',lad:['2–4 mg IV over 2 min','2–4 mg IV (once)'],ev:10,why:'Second line when seizures persist despite magnesium; be ready to manage the airway.'},
+ cagluc:{n:'Calcium gluconate (magnesium toxicity)',d:()=>'1 g (10 mL of 10%) IV over 3 min, and stop magnesium',why:'For lost reflexes, RR <12, or arrhythmia on magnesium.'},
+ caarrest:{n:'Calcium (arrest on magnesium)',na:true,d:()=>'Calcium chloride 10% 10 mL IV, or calcium gluconate 10% 30 mL IV',av:()=>has('magrun')?null:'Only if magnesium was running (not marked)'},
+ epiA:{n:'Epinephrine',lad:['1 mg IV/IO'],ev:3,max:'Every 3–5 min.',why:'Standard ACLS dose; pregnancy changes nothing here.'},
+ amio:{n:'Amiodarone (VF/pVT)',lad:['300 mg IV/IO','150 mg IV/IO'],ev:3},
+ lipid:{n:'Lipid emulsion 20% (local anesthetic toxicity)',na:true,d:()=>{const w=n('wt');return w?`${r0(1.5*w)} mL IV over 1 min (1.5 mL/kg), then ${fx(.25*w,1)} mL/min (0.25 mL/kg/min); dosed on the weight entered (lean weight preferred)`:'1.5 mL/kg IV over 1 min, then 0.25 mL/kg/min (enter weight to calculate)'},why:'Consider after neuraxial or local anesthetic.',av:()=>has('epidural')?null:'No epidural or local anesthetic marked'},
+ norepi:{n:'Norepinephrine',d:()=>'0.05–0.1 mcg/kg/min, titrate to MAP ≥65',why:'Vasopressor of choice for AFE hypotension; avoid large fluid volumes.'},
+ inotrope:{n:'Dobutamine or milrinone (RV failure)',d:()=>'Dobutamine 2.5–5 mcg/kg/min, or milrinone 0.25–0.5 mcg/kg/min',why:'Plus a pulmonary vasodilator (inhaled NO or epoprostenol).'},
+ neoEpi:{n:'Epinephrine (newborn, IV/IO)',neo:true,d:()=>{const w=nwt().w;return `${fx(.02*w,3)} mg = ${fx(.2*w,2)} mL of 0.1 mg/mL (0.02 mg/kg; range ${fx(.1*w,2)}–${fx(.3*w,2)} mL), then flush 3 mL NS`},lad:null,ev:3,max:'Every 3–5 min if HR stays <60.'},
+ neoEpiEtt:{n:'Epinephrine (newborn, ETT)',neo:true,d:()=>{const w=nwt().w;return `${fx(.1*w,2)} mg = ${fx(w,1)} mL of 0.1 mg/mL (0.1 mg/kg; range 0.05–0.1) while IV/IO access is placed`}},
+ neoVol:{n:'Volume (newborn)',neo:true,d:()=>`${r0(10*nwt().w)} mL normal saline or O-negative blood IV over 5–10 min (10 mL/kg)`,why:'For suspected blood loss or no response to resuscitation.'},
+ neoD10:{n:'Dextrose 10% (newborn)',neo:true,d:()=>`${fx(2*nwt().w,1)} mL IV (2 mL/kg) for hypoglycemia`}
+};
+M.mag.lad[1]=null; // filled at render
+function magMaint(){return has('renal')?'Maintenance 1 g/h (or hold) with Mg levels q4–6 h: renal impairment':'Maintenance 1–2 g/h IV'}
+function medDose(id,i){const m=M[id];if(id==='mag')return i===0?m.lad[0]:magMaint();if(m.lad)return m.lad[Math.min(i,m.lad.length-1)];return m.d()}
+
+/* ---------- emergencies ---------- */
+const E=[
+{id:'precip',g:'Delivery',n:'Precipitous delivery',sh:'Crowning or delivery imminent in the ED.',
+ steps:[['Call',['OB / labor and delivery','NICU or peds team: warmer and NRP equipment','Second nurse']],
+  ['Prepare',['OB kit: 2 clamps, scissors, bulb, towels, warmer, hat|Gloves and gown','IV access, CBC, type and screen if time allows','Position: lithotomy at the bed edge, or lateral','Note membrane rupture and meconium|Meconium: no routine suctioning; have intubation equipment ready']],
+  ['Deliver',['Control the head: gentle pressure on the occiput to slow it, support the perineum','Check for a nuchal cord|Slip it over the head, or deliver through it (somersault); clamp and cut only if tight and irreducible','Let the head restitute; gentle downward traction for the anterior shoulder, then upward for the posterior|Shoulders not out within a minute or turtle sign → Shoulder dystocia','birth::Note time of birth','Dry, warm, stimulate; skin-to-skin if vigorous|Not vigorous → Newborn resuscitation','Delay cord clamping 30–60 s if mother and baby are stable; clamp twice, cut between','Oxytocin after the infant delivers']],
+  ['Third stage',['Placenta, usually within 30 min: gentle cord traction with suprapubic counter-pressure|Never pull hard: uterine inversion','Inspect the placenta for completeness','Fundal massage until firm; quantify blood loss|≥1000 mL or signs of hypovolemia → Postpartum hemorrhage','Inspect for perineal, vaginal and cervical lacerations','Apgar at 1 and 5 min']]],
+ meds:['oxytocin','rhig'],
+ marks:[['birth',60,'Apgar 1 min'],['birth',300,'Apgar 5 min'],['birth',1800,'Placenta not out by 30 min: retained placenta']],
+ miss:['Second twin: palpate the abdomen after delivery','GBS positive or unknown without intrapartum antibiotics: tell the neonatal team','Rh-negative mother: cord blood type, Rh immune globulin within 72 h','Lacerations and retained placenta as hidden bleeding sources'],
+ src:['Tintinalli’s Emergency Medicine, 9th ed.: emergency delivery','ACOG Committee Opinion 814: Delayed umbilical cord clamping (2020)','AAP/AHA Neonatal Resuscitation Guidelines (2020)']},
+{id:'shoulder',g:'Delivery',n:'Shoulder dystocia',sh:'Head delivered, shoulders stuck (turtle sign).',
+ steps:[['Call',['head::Note time the head delivered','Call for help: OB, NICU or peds, anesthesia, extra nurses','Stop pushing; no fundal pressure, no strong lateral traction on the head']],
+  ['HELPERR',['Evaluate for episiotomy|Only to make room for internal maneuvers; it does not free the shoulder by itself','Legs: McRoberts, thighs hyperflexed onto the abdomen (two assistants)','Pressure: suprapubic over the anterior shoulder, toward the fetal face; steady, then rocking','Enter: Rubin II, push the back of the anterior shoulder toward the fetal chest','Enter: Woods screw (front of the posterior shoulder), then reverse Woods','Remove the posterior arm: flex the elbow, sweep across the chest and out','Roll to all fours (Gaskin) and retry gentle traction or the posterior arm','body::Body delivered: note the time (head-to-body interval)','Last resorts (OB): cleidotomy, Zavanelli, symphysiotomy']],
+  ['After',['Newborn: expect a depressed infant → NRP; examine for brachial plexus palsy, clavicle and humerus fractures','Mother: high risk for postpartum hemorrhage and 3rd/4th-degree lacerations','Cord gases','Document: which shoulder was anterior, each maneuver with times, who did what, the traction used']]],
+ meds:['oxytocin'],
+ marks:[['head',60,'1 min since head'],['head',120,'2 min'],['head',240,'4 min: hypoxic injury risk is rising'],['head',300,'5 min']],
+ miss:['Postpartum hemorrhage and severe lacerations','Brachial plexus injury; clavicle or humerus fracture','Neonatal encephalopathy: cord gas, NICU'],
+ src:['ACOG Practice Bulletin 178: Shoulder dystocia (2017)','RCOG Green-top Guideline 42: Shoulder dystocia (2012)','Tintinalli’s Emergency Medicine, 9th ed.']},
+{id:'breech',g:'Delivery',n:'Breech delivery',sh:'Buttocks or feet presenting, delivery imminent.',
+ steps:[['Call',['OB emergently (cesarean if there is time), NICU or peds','Confirm the type: frank, complete or footling|Footling and preterm breech: high cord-prolapse and head-entrapment risk']],
+  ['Deliver',['Hands off: let the breech deliver with maternal effort','umb::Body out to the umbilicus: note the time','Keep the back anterior (sacrum up); support the body in a warm towel, don’t pull','Legs, if not spontaneous: Pinard (flex the knee, sweep the leg out)','Ease down a loop of cord to reduce tension','Arms, if nuchal or extended: Løvset (rotate the body 180° to bring each arm under the pubis)','Head: Mauriceau–Smellie–Veit (finger on the maxilla, keep the head flexed) with suprapubic pressure from an assistant','birth::Note time of birth']],
+  ['After',['Newborn: NRP readiness','Third stage and oxytocin as for any delivery']]],
+ meds:['oxytocin','ntg','terb'],
+ marks:[['umb',180,'3 min since umbilicus'],['umb',300,'5 min since umbilicus'],['birth',60,'Apgar 1 min'],['birth',300,'Apgar 5 min']],
+ miss:['Cord prolapse','Head entrapment behind an incompletely dilated cervix (preterm): uterine relaxation, OB','Nuchal arms'],
+ src:['ACOG Committee Opinion 745: Mode of term singleton breech delivery (2018)','RCOG Green-top Guideline 20b: Management of breech presentation (2017)','Tintinalli’s Emergency Medicine, 9th ed.']},
+{id:'cord',g:'Delivery',n:'Cord prolapse',sh:'Cord felt or seen at or past the presenting part.',
+ steps:[['Call',['OB for emergency cesarean, NICU or peds, anesthesia']],
+  ['Relieve compression',['Keep your hand in: lift the presenting part off the cord and hold it until delivery','Position: knee–chest, or steep Trendelenburg / left lateral head-down','Handle the cord as little as possible; if outside the vagina, cover with warm saline gauze (don’t push it back)','Bladder filling: 500–750 mL saline through a Foley, then clamp it|For a delay or transfer; empty before the incision','Stop oxytocin; tocolysis if contractions continue','Continuous fetal heart rate (doppler or monitor)','IV access, type and screen','Fully dilated and delivery imminent: operative vaginal delivery may be fastest (OB)']]],
+ meds:['terb'],
+ marks:[[null,1800,'30 min: decision-to-delivery target for a category 1 cesarean']],
+ miss:['Occult prolapse: sudden fetal bradycardia right after membranes rupture','Risk factors: malpresentation, preterm, polyhydramnios, multiples, high station at amniotomy'],
+ src:['RCOG Green-top Guideline 50: Umbilical cord prolapse (2014)','Tintinalli’s Emergency Medicine, 9th ed.']},
+{id:'nrp',g:'Delivery',n:'Newborn resuscitation',sh:'NRP steps, timers and doses for this baby’s weight.',
+ steps:[['Birth',['birth::Note time of birth','Term? Good tone? Breathing or crying? Yes to all → stays with mother','Warm, dry, stimulate; sniffing position; suction only if needed|<32 wk: plastic wrap without drying, thermal mattress, hat']],
+  ['Breathe',['Apneic, gasping or HR <100 → PPV within 60 s|Rate 40–60/min; 21% O2 at ≥35 wk, 21–30% at <35 wk; oximeter on the right hand; consider ECG leads','HR not rising → MR SOPA: Mask, Reposition, Suction, Open mouth, Pressure up, Alternative airway','Alternative airway: ETT or laryngeal mask']],
+  ['Circulate',['HR <60 after 30 s of effective PPV (ideally through ETT/LMA) → compressions 3:1, O2 100%|90 compressions + 30 breaths per minute; lower third of the sternum, two-thumb','HR <60 after 60 s of compressions → epinephrine, IV/IO preferred','Suspected blood loss or no response → volume 10 mL/kg','HR >60: stop compressions; HR >100: wean PPV; titrate O2 to the targets']],
+  ['After',['Glucose; temperature 36.5–37.5 °C','Apgar at 1, 5 and 10 min','Consider pneumothorax if sudden deterioration']]],
+ meds:['neoEpi','neoEpiEtt','neoVol','neoD10'],
+ marks:[['birth',60,'60 s: PPV started if apneic or HR <100 · Apgar 1'],['birth',300,'Apgar 5 min'],['birth',600,'Apgar 10 min']],
+ miss:['Pneumothorax (sudden deterioration)','Hypoglycemia and hypothermia','Meconium: no routine tracheal suctioning; intubate only for obstruction','Equipment problem: check O2, leak, and mask seal before escalating'],
+ src:['AAP/AHA Neonatal Resuscitation Guidelines (2020)','Textbook of Neonatal Resuscitation (NRP), 8th ed.']},
+{id:'pph',g:'Bleeding',n:'Postpartum hemorrhage',sh:'≥1000 mL after birth, or bleeding with hypovolemia.',
+ sug:()=>{const q=n('qbl'),x=si();return (q!=null&&q>=1000)||(x!=null&&x>=1)?((q>=1000?`QBL ${q} mL`:'')+(x>=1?`${q>=1000?' · ':''}Shock index ${fx(x,2)}`:'')):null},
+ steps:[['Call',['OB, anesthesia, blood bank (massive transfusion protocol), extra nurses']],
+  ['First 10 minutes',['Two large-bore IVs; CBC, fibrinogen, PT/PTT, type and cross, lactate, ionized Ca','Quantify blood loss (weigh pads); vitals every 5 min; shock index','Bimanual uterine massage; empty the bladder (Foley)','Oxytocin','Tranexamic acid within 3 h of birth']],
+  ['Find the cause (4 Ts)',['Tone: atony (~70%) → second-line uterotonics as allowed','Trauma: lacerations, hematoma, inversion → repair or OB','Tissue: retained placenta → bedside ultrasound, manual removal (OB)','Thrombin: coagulopathy → fibrinogen, PT/PTT, platelets']],
+  ['Escalate',['Tamponade: balloon (Bakri) or vacuum device (Jada) if atony persists','Transfuse: uncrossmatched O-negative, then MTP 1:1:1; fibrinogen >200 mg/dL, iCa >1.1','Keep warm; avoid hypothermia and acidosis','Refractory: OR (B-Lynch, artery ligation, hysterectomy) or IR embolization']]],
+ meds:['oxytocin','txa','methergine','carboprost','miso','cryo','rhig'],
+ marks:[[null,600,'10 min: uterotonic and TXA should be in']],
+ miss:['Hidden bleeding: vaginal or broad-ligament hematoma, retroperitoneum','Uterine inversion: mass at the introitus, shock out of proportion','Early severe coagulopathy: think amniotic fluid embolism or abruption','Shock index ≥1 warns early even with a normal BP'],
+ src:['ACOG Practice Bulletin 183: Postpartum hemorrhage (2017)','WOMAN trial, Lancet 2017 (tranexamic acid)','CMQCC Obstetric Hemorrhage Toolkit v3.0']},
+{id:'abrupt',g:'Bleeding',n:'Placental abruption',sh:'Painful bleeding, tender firm uterus, contractions, fetal distress.',
+ steps:[['Call',['OB, NICU or peds if viable, blood bank']],
+  ['Stabilize',['Two large-bore IVs; CBC, fibrinogen, PT/PTT, type and cross, Kleihauer–Betke','Continuous fetal monitoring if viable (≥22–24 wk)','Ultrasound: misses most abruptions; a normal scan doesn’t exclude it','Resuscitate and transfuse early; fibrinogen <200 → cryoprecipitate','Rh immune globulin if Rh-negative','Betamethasone if 24–34 wk and delivery may come within 7 days','Magnesium for neuroprotection if <32 wk and delivery is imminent','OB: emergent delivery for fetal distress or maternal instability','Repeat coags every 1–2 h (DIC)']]],
+ meds:['rhig','betameth','magneuro','cryo'],
+ miss:['Concealed hemorrhage: the bleeding can be entirely retroplacental','DIC','Causes: trauma, cocaine, hypertension, preeclampsia','Postpartum hemorrhage after delivery (Couvelaire uterus)'],
+ src:['Tintinalli’s Emergency Medicine, 9th ed.: vaginal bleeding in later pregnancy','Oyelese and Ananth, Placental abruption, Obstet Gynecol 2006']},
+{id:'previa',g:'Bleeding',n:'Third-trimester bleeding / previa',sh:'Painless bright red bleeding after 20 weeks.',
+ steps:[['Call',['OB, NICU or peds if viable, blood bank']],
+  ['Stabilize',['No digital cervical exam until previa is excluded by ultrasound','Ultrasound: transabdominal first (transvaginal is safe if needed)','Two large-bore IVs; CBC, type and cross, coags, Kleihauer–Betke if Rh-negative','Resuscitate and transfuse as needed','Fetal monitoring if viable','Rh immune globulin if Rh-negative','Betamethasone if 24–34 wk','Magnesium for neuroprotection if <32 wk and delivery is imminent','OB: unstable or heavy ongoing bleeding → cesarean']],
+  ['Differential',['Vasa previa: bleeding at membrane rupture with fetal distress or a sinusoidal tracing','Abruption (can be painless with a posterior placenta)','Cervical lesion, bloody show, uterine rupture']]],
+ meds:['rhig','betameth','magneuro'],
+ miss:['Placenta accreta spectrum: prior cesarean + anterior previa = massive hemorrhage risk','Vasa previa: fetal exsanguination'],
+ src:['ACOG/SMFM Obstetric Care Consensus 7: Placenta accreta spectrum (2018)','RCOG Green-top Guideline 27a: Placenta praevia and accreta (2018)','Tintinalli’s Emergency Medicine, 9th ed.']},
+{id:'invert',g:'Bleeding',n:'Uterine inversion',sh:'Mass at the introitus, no fundus, shock out of proportion.',
+ steps:[['Call',['OB and anesthesia']],
+  ['Replace',['Stop oxytocin and other uterotonics','Leave the placenta attached if it hasn’t separated','Immediate manual replacement (Johnson): palm on the fundus, push up through the cervix toward the umbilicus','Tight cervical ring → uterine relaxant','Once replaced: hold it, restart oxytocin, bimanual massage, then remove the placenta','Resuscitate: IVs, blood, manage as postpartum hemorrhage','Failure → OR (general anesthesia; Huntington or Haultain)']]],
+ meds:['terb','ntg','oxytocin'],
+ miss:['Vagal shock: bradycardia and hypotension out of proportion to bleeding','Recurrence after replacement'],
+ src:['Tintinalli’s Emergency Medicine, 9th ed.: postpartum complications','Williams Obstetrics, 26th ed.']},
+{id:'sevhtn',g:'Hypertension',n:'Severe hypertension / preeclampsia',sh:'≥160 systolic or ≥110 diastolic, pregnant or up to 6 weeks postpartum.',
+ sug:()=>sevBP()?`BP ${S.v.sbp||'?'}/${S.v.dbp||'?'}`:null,
+ steps:[['Treat',['Confirm: repeat BP in 15 min (right cuff, seated or lateral)','First-line antihypertensive within 30–60 min: labetalol, hydralazine or IR nifedipine','Target 140–150 / 90–100; avoid precipitous drops','Recheck BP on each agent’s schedule','Magnesium for seizure prophylaxis if severe features']],
+  ['Assess',['Symptoms: severe headache, visual change, RUQ/epigastric pain, dyspnea','Labs: CBC, creatinine, AST/ALT, LDH, urine protein/creatinine; fibrinogen and smear if HELLP suspected','Continuous fetal monitoring if viable','Strict intake and output; total fluids ~80 mL/h (pulmonary edema)','OB: delivery timing (≥34 wk with severe features → delivery)']]],
+ meds:['labetalol','hydral','nifed','mag','cagluc','betameth'],
+ marks:[[null,900,'15 min: repeat BP to confirm'],[null,3600,'60 min: treatment should have started']],
+ miss:['HELLP (BP can be mild): LDH ≥600, AST/ALT ≥2× ULN, platelets <100k','Postpartum preeclampsia presenting as headache','Abruption','Stroke or PRES with severe headache or deficits → imaging','Pulmonary edema'],
+ src:['ACOG Practice Bulletin 222: Gestational hypertension and preeclampsia (2020)','ACOG Committee Opinion 767: Emergent therapy for acute-onset severe hypertension (2019)']},
+{id:'eclamp',g:'Hypertension',n:'Eclampsia',sh:'Seizure at ≥20 weeks or postpartum.',
+ steps:[['Seizure',['Protect from injury; left lateral; O2, suction, airway','IV access; magnesium load (first-line, ahead of benzodiazepines)','Magnesium maintenance; check reflexes, RR, urine output, SpO2','Recurrent seizure on magnesium → 2–4 g more over 5 min','Refractory → benzodiazepine, airway, neuroimaging']],
+  ['Then',['Treat severe BP (≥160/110)','Fetal bradycardia during a seizure usually recovers 3–5 min after; don’t rush to the OR mid-seizure','Labs: HELLP panel; Mg level if renal impairment','OB: delivery after the mother is stabilized','Atypical (focal deficits, >48 h postpartum, refractory) → CT/MRI for stroke, CVT, PRES']]],
+ meds:['mag','magbolus','lorazepam','labetalol','hydral','nifed','cagluc'],
+ miss:['Magnesium toxicity: lost patellar reflexes, RR <12 → stop and give calcium','Myasthenia gravis: magnesium contraindicated','Renal impairment: lower maintenance, follow levels'],
+ src:['ACOG Practice Bulletin 222 (2020)','Magpie trial, Lancet 2002','Eclampsia Trial Collaborative Group, Lancet 1995']},
+{id:'arrest',g:'Collapse',n:'Maternal cardiac arrest',sh:'ACLS plus uterine displacement and hysterotomy by 5 min.',
+ steps:[['Start',['arrest::Note time of arrest; start CPR','Maternal arrest team: OB, NICU, anesthesia (ECMO team if available)','Continuous manual left uterine displacement if the fundus is at or above the umbilicus (≈20 wk)']],
+  ['ACLS',['Same compressions, defibrillation energies and drug doses','IV or IO above the diaphragm','Airway: expect it to be difficult; smaller ETT (6.0–7.0); 100% O2; don’t overventilate','Remove fetal monitors','Magnesium running: stop it, give calcium']],
+  ['Hysterotomy',['hyst::Resuscitative hysterotomy started (no ROSC by 4 min; at the bedside, no transport)','Infant delivered (target by 5 min) → NRP']],
+  ['Causes (BEAU-CHOPS)',['Bleeding / DIC','Embolism: PE, amniotic fluid, air','Anesthetic: high spinal, local anesthetic toxicity, failed airway','Uterine atony','Cardiac: MI, dissection, cardiomyopathy, arrhythmia','Hypertension: preeclampsia, eclampsia, intracranial bleed','Other: H’s and T’s','Placenta: abruption, previa','Sepsis']]],
+ meds:['epiA','amio','caarrest','lipid'],
+ marks:[['arrest',120,'2 min: rhythm check'],['arrest',240,'4 min: start hysterotomy if no ROSC'],['arrest',300,'5 min: delivery target'],['arrest',360,'6 min: rhythm check']],
+ miss:['Magnesium toxicity → calcium','Local anesthetic toxicity after an epidural → lipid emulsion','Massive hemorrhage → MTP'],
+ src:['AHA Scientific Statement: Cardiac arrest in pregnancy, Circulation 2015','AHA Guidelines for CPR and ECC (2020): special circumstances']},
+{id:'afe',g:'Collapse',n:'Amniotic fluid embolism',sh:'Sudden hypoxia, hypotension and coagulopathy in labor or just after.',
+ steps:[['Call',['OB, anesthesia, ICU, blood bank; pulseless → Maternal cardiac arrest']],
+  ['Support',['O2 and early intubation','Hypotension: norepinephrine; avoid fluid overload (RV failure)','RV support: inotrope plus pulmonary vasodilator; bedside echo','Coagulopathy: massive transfusion early; fibrinogen — replace aggressively; TXA','Undelivered and arrested: hysterotomy','ECMO if available','A-OK (atropine 1 mg, ondansetron 8 mg, ketorolac 30 mg) appears in case reports only; discuss with the team']]],
+ meds:['norepi','inotrope','cryo','txa','epiA'],
+ miss:['Look-alikes: PE, anaphylaxis, sepsis, MI, local anesthetic toxicity, high spinal, eclampsia, hemorrhage'],
+ src:['SMFM Clinical Guideline 9: Amniotic fluid embolism (2016)']},
+{id:'trauma',g:'Trauma',n:'Trauma in pregnancy',sh:'Injured pregnant patient: mother first, then fetus.',
+ steps:[['Mother',['Primary survey as usual; left uterine displacement or tilt if ≥20 wk','O2 to SpO2 >95%; two large-bore IVs; uncrossmatched O-negative if needed','Remember the physiology: HR up 10–20, lower BP mid-pregnancy, PCO2 ~30; normal vitals can hide 30% blood loss','FAST (abruption usually isn’t seen)','Imaging the mother needs is not withheld; shield where possible','Labs: CBC, type, coags, fibrinogen, Kleihauer–Betke','Rh immune globulin if Rh-negative']],
+  ['Fetus',['Fetal heart rate; estimate GA (fundus at the umbilicus ≈20 wk)','Continuous fetal monitoring ≥4 h if viable|Extend for contractions, uterine tenderness, bleeding, membrane rupture, abnormal tracing or serious maternal injury','Betamethasone if 24–34 wk and delivery is possible']],
+  ['Also',['Screen privately for intimate partner violence','Arrest → Maternal cardiac arrest (hysterotomy at 4 min)']]],
+ meds:['rhig','betameth'],
+ miss:['Abruption, even after minor trauma','Uterine rupture','Fetomaternal hemorrhage (Kleihauer–Betke)','Intimate partner violence'],
+ src:['EAST Practice Management Guideline: Trauma in pregnancy, J Trauma 2010','ACOG Committee Opinion 723: Imaging during pregnancy (2017)','ATLS, 10th ed.']}
+];
+const EM=id=>E.find(e=>e.id===id);
+function parseItem(s){let k=null;if(s.includes('::'))[k,s]=s.split('::');const[t,d]=s.split('|');return{k,t,d}}
+function items(e){const out=[];e.steps.forEach(([g,list],gi)=>list.forEach((s,i)=>{const p=parseItem(s);out.push({...p,g,id:e.id+':'+(p.k||gi+'.'+i)})}));return out}
+
+/* ---------- clock and log ---------- */
+function startClock(){if(!S.t0){S.t0=Date.now();S.log.push({t:S.t0,x:'Clock started'})}}
+function base(k){if(!k)return S.t0;return S.done[S.em+':'+k]||null}
+function addLog(x){startClock();S.log.push({t:Date.now(),x})}
+function rel(t){return S.t0?'+'+mmss((t-S.t0)/1000):''}
+
+/* ---------- steps nav ---------- */
+const STEPS=[['pt','Patient','Pt'],['em','Emergency','Emerg'],['run','Run','Run'],['note','Note','Note']];
+function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l,s],i)=>`<button class="stepbtn" type="button" data-step="${k}"${S.step===k?' aria-current="step"':''}><span class="n">${i+1}</span><span class="t"><span class="lg">${l}</span><span class="sh">${s}</span></span></button>`).join('')}
+
+const inp=(k,l,ph,cls='',type='number')=>`<label class="in ${cls}"><span>${l}</span><input ${type==='number'?'type="number" inputmode="decimal" step="any"':`type="${type}"`} data-k="${k}" value="${esc(S.v[k]??'')}" placeholder="${ph}"></label>`;
+function panePt(){
+  return `<div class="ph"><span class="eb">Step 1</span><h2>Patient</h2><p class="cue">Fill what you know; everything is optional. Doses and warnings follow these.</p></div>
+  <div class="sec"><h3>Pregnancy</h3><div class="row">${inp('ga','GA (weeks)','e.g. 38')}${inp('gp','G / P','G3P2','wide','text')}${inp('wt','Maternal weight (kg)','')}${inp('nwt','Newborn weight (kg)','est. from GA')}</div></div>
+  <div class="sec"><h3>Vitals</h3><div class="row">${inp('sbp','SBP','')}${inp('dbp','DBP','')}${inp('hr','HR','')}${inp('spo2','SpO2 %','')}</div></div>
+  <div class="sec"><h3>Delivery and bleeding</h3><div class="row">${inp('birth','Time of birth','','','time')}${inp('qbl','Blood loss (mL)','QBL')}</div><p class="fine">Time of birth sets the 3-hour tranexamic acid window.</p></div>
+  <div class="sec"><h3>Factors that change management</h3><div class="chips">${FAC.map(([k,l])=>`<button class="chip" type="button" data-fac="${k}" aria-pressed="${has(k)}">${l}</button>`).join('')}</div></div>
+  <div class="pfoot"><span></span><button class="btn primary" type="button" data-step="em">Pick the emergency →</button></div>`;
+}
+function paneEm(){
+  const grps=[...new Set(E.map(e=>e.g))];
+  return `<div class="ph"><span class="eb">Step 2</span><h2>Emergency</h2><p class="cue">Pick one; you can switch any time and the clock keeps running.</p></div>`+
+  grps.map(g=>`<div class="sec"><div class="grp">${g}</div><div class="em-grid">${E.filter(e=>e.g===g).map(e=>{const sg=e.sug&&e.sug();return `<button class="tcard${sg?' sug':''}" type="button" data-em="${e.id}" aria-pressed="${S.em===e.id}"><b>${e.n}</b><span>${e.sh}</span>${sg?`<span class="sg">Fits: ${esc(sg)}</span>`:''}</button>`}).join('')}</div></div>`).join('');
+}
+function clockBar(){
+  return `<div class="clockbar"><div><div class="lb">Elapsed</div><div class="el" data-el>${S.t0?mmss((Date.now()-S.t0)/1000):'0:00'}</div></div><div class="sp"><div class="lb">Started</div><div>${S.t0?clk(S.t0):'Not yet: starts with your first check'}</div></div>${S.t0?'':`<button class="btn primary" type="button" id="start">Start clock</button>`}</div>`;
+}
+function medCard(id){
+  const m=M[id],g=S.given[id]||[],av=m.av&&m.av();
+  const next=medDose(id,g.length);const last=g[g.length-1];
+  const due=last&&m.ev?last+m.ev*6e4:null;
+  let st='';if(g.length)st=`<div class="st">Given ×${g.length}, last ${clk(last)}${due?` · next ${clk(due)} <span class="dd" data-due="${due}"></span>`:''}</div>`;
+  return `<div class="med${av&&!m.na?' avoid':''}"><div class="h"><b>${esc(m.n)}</b><button class="btn sm${av?'':' primary'}" type="button" data-give="${id}">Given</button></div>
+  <div class="ds">${g.length&&m.lad?'Next: ':''}${esc(next)}</div>${m.max?`<p>${esc(m.max)}</p>`:''}${m.why?`<p>${esc(m.why)}</p>`:''}${av?(m.na?`<p>${esc(av)}</p>`:`<div class="av">Caution: ${esc(av)}</div>`):''}${st}</div>`;
+}
+function paneRun(){
+  const e=EM(S.em);
+  if(!e)return `<div class="ph"><span class="eb">Step 3</span><h2>Run</h2></div><div class="empty">Pick an emergency first.</div><button class="btn primary" type="button" data-step="em">Pick the emergency</button>`;
+  let h=`<div class="ph"><span class="eb">Step 3 · ${e.g}</span><h2>${e.n}</h2><p class="cue">Tap each step as it’s done; it’s time-stamped into the note.</p></div>${clockBar()}`;
+  if(e.id==='nrp')h+=nrpKit();
+  e.steps.forEach(([g,list],gi)=>{
+    h+=`<div class="sec"><h3>${esc(g)}</h3><ul class="miss">${list.map((s,i)=>{const p=parseItem(s),id=e.id+':'+(p.k||gi+'.'+i),t=S.done[id];
+      return `<li data-chk="${id}" class="${t?'done':''}"><span class="bx">${t?'✓':''}</span><span class="tx">${esc(p.t)}${p.d?`<small>${esc(p.d)}</small>`:''}</span>${t?`<span class="tm">${clk(t)} ${rel(t)}</span>`:''}</li>`}).join('')}</ul></div>`});
+  h+=`<div class="sec"><h3>Medications</h3>${e.meds.map(medCard).join('')}</div>`;
+  h+=`<div class="sec"><h3>Log an event</h3><div class="addlog"><input id="evt" type="text" placeholder="e.g. QBL 1500 mL, 2 units O-neg hung" autocomplete="off"><button class="btn" type="button" id="addevt">Add</button></div></div>`;
+  h+=`<div class="sec"><h3>Don’t miss</h3><ul class="list">${e.miss.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  h+=`<div class="sec"><h3>Sources</h3>${e.src.map(x=>`<div class="cite">${esc(x)}</div>`).join('')}</div>`;
+  h+=`<div class="pfoot"><button class="btn" type="button" data-step="em">← Emergency</button><button class="btn primary" type="button" data-step="note">Note →</button></div>`;
+  return h;
+}
+function nrpKit(){
+  const {w,est}=nwt();const g=n('ga');
+  const ett=w<1?'2.5':w<=2?'3.0':'3.5';const blade=w<1?'Miller 00–0':g!=null&&g<37?'Miller 0':'Miller 1';
+  const o2=g!=null&&g<35?'21–30%':'21%';
+  return `<div class="sec"><h3>This baby</h3><div class="calc">
+  <div class="kpi"><span>Weight</span><b>${w} kg</b>${est?`<small class="fine">${est}</small>`:''}</div>
+  <div class="kpi"><span>ETT</span><b>${ett}</b><small class="fine">depth ${fx(6+w,1)} cm at lip</small></div>
+  <div class="kpi"><span>Blade</span><b>${blade}</b></div>
+  <div class="kpi"><span>Start O2</span><b>${o2}</b></div></div>
+  <table class="set"><tr><th>SpO2 target (preductal)</th><td>1 min 60–65% · 2 min 65–70% · 3 min 70–75% · 4 min 75–80% · 5 min 80–85% · 10 min 85–95%</td></tr></table></div>`;
+}
+function spo2Target(){const b=base('birth');if(!b)return null;const m=(Date.now()-b)/6e4;const T=[[1,'60–65%'],[2,'65–70%'],[3,'70–75%'],[4,'75–80%'],[5,'80–85%'],[10,'85–95%']];let t=T[0][1];for(const[x,v]of T)if(m>=x)t=v;return t}
+
+/* ---------- note ---------- */
+function noteText(){
+  const e=EM(S.em);const L=[];
+  L.push(`OB emergency: ${e?e.n:'(not selected)'}`);
+  const pt=[];if(S.v.gp)pt.push(S.v.gp);if(n('ga')!=null)pt.push(`${n('ga')} wk`);if(n('wt'))pt.push(`${n('wt')} kg`);
+  if(pt.length)L.push(`Patient: ${pt.join(', ')}.`);
+  const vs=[];if(n('sbp')||n('dbp'))vs.push(`BP ${S.v.sbp||'?'}/${S.v.dbp||'?'}`);if(n('hr'))vs.push(`HR ${n('hr')}`);if(n('spo2'))vs.push(`SpO2 ${n('spo2')}%`);const x=si();if(x)vs.push(`shock index ${fx(x,2)}`);if(n('qbl')!=null)vs.push(`QBL ${n('qbl')} mL`);
+  if(vs.length)L.push(`Initial: ${vs.join(', ')}.`);
+  const fl=FAC.filter(([k])=>has(k)).map(([,l])=>l.toLowerCase());if(fl.length)L.push(`Pertinent: ${fl.join('; ')}.`);
+  if(S.v.birth)L.push(`Time of birth: ${S.v.birth}.`);
+  if(S.log.length){L.push('');L.push(`Timeline (clock started ${clk(S.t0)}):`);[...S.log].sort((a,b)=>a.t-b.t).forEach(l=>L.push(`${clk(l.t)} (${rel(l.t)}) ${l.x}`))}
+  if(e){const held=e.meds.filter(id=>!M[id].na&&!(S.given[id]||[]).length&&M[id].av&&M[id].av()).map(id=>`${M[id].n} (${M[id].av()})`);if(held.length){L.push('');L.push('Not given / cautions: '+held.join('; ')+'.')}
+    L.push('');L.push(`Disposition: ___`);}
+  return L.join('\n');
+}
+function paneNote(){
+  return `<div class="ph"><span class="eb">Step 4</span><h2>Note</h2><p class="cue">The timeline comes from your checks, doses and logged events. Edit after pasting.</p></div>
+  <pre class="dict">${esc(noteText())}</pre><div class="row"><button class="btn primary" id="copy" type="button">Copy note</button></div>
+  <div class="pfoot"><button class="btn" type="button" data-step="run">← Run</button><span></span></div>`;
+}
+
+/* ---------- summary (right) ---------- */
+function renderOut(){
+  const e=EM(S.em);let h='';
+  const k=[];const g=n('ga'),x=si();
+  if(g!=null)k.push(`<div class="kpi${g<37?' mid':''}"><span>GA</span><b>${g} wk</b></div>`);
+  if(n('sbp')||n('dbp'))k.push(`<div class="kpi${sevBP()?' bad':''}"><span>BP</span><b>${S.v.sbp||'?'}/${S.v.dbp||'?'}</b></div>`);
+  if(x)k.push(`<div class="kpi${x>=1.4?' bad':x>=.9?' mid':' good'}"><span>Shock index</span><b>${fx(x,2)}</b></div>`);
+  if(n('qbl')!=null)k.push(`<div class="kpi${n('qbl')>=1500?' bad':n('qbl')>=1000?' mid':''}"><span>QBL</span><b>${n('qbl')} mL</b></div>`);
+  const hb=hrsSinceBirth();if(hb!=null)k.push(`<div class="kpi${hb>3?' bad':''}"><span>Since birth</span><b>${Math.floor(hb)}:${String(Math.floor(hb%1*60)).padStart(2,'0')}</b></div>`);
+  h+=`<h3>${e?esc(e.n):'Summary'}</h3>`;
+  if(k.length)h+=`<div class="calc">${k.join('')}</div>`;
+  const fl=[];
+  if(g!=null&&g>=20)fl.push('≥20 wk: the uterus compresses the IVC; left uterine displacement when supine.');
+  if(g!=null&&g>=22&&g<25)fl.push('Periviable: involve OB and NICU early in every decision.');
+  if(g!=null&&g>=24&&g<34)fl.push('24–34 wk: betamethasone if delivery may occur within 7 days.');
+  if(g!=null&&g<32)fl.push('<32 wk: magnesium for fetal neuroprotection if delivery is imminent.');
+  if(sevBP())fl.push('Severe-range BP: treat within 30–60 min of confirmation.');
+  if(x!=null&&x>=1)fl.push(`Shock index ${fx(x,2)}: likely significant blood loss.`);
+  if(e&&e.id==='arrest'&&g!=null&&g<20)fl.push('<20 wk: uterine displacement and hysterotomy are not expected to help.');
+  if(fl.length)h+=`<ul class="list">${fl.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+  if(!e){const sug=E.filter(e=>e.sug&&e.sug());h+=sug.length?`<div class="warnbox">Fits: ${sug.map(s=>esc(s.n)).join(', ')}</div>`:'';h+=`<div class="empty">Pick an emergency to get the checklist, clock and doses.</div>`;$('out').innerHTML=h;$('mbarmid').textContent='No emergency picked';return}
+  h+=clockBar();
+  if(e.marks){h+=`<h3>Milestones</h3><ul class="marks">${e.marks.map(([b,s,l])=>{const bt=base(b);return `<li data-mark="${b||''}|${s}" class="${bt?'':'wait'}"><span>${esc(l)}</span><b>${bt?'':b?'waiting':'—'}</b></li>`}).join('')}</ul>`}
+  if(e.id==='nrp'){const t=spo2Target();if(t)h+=`<div class="kpi good"><span>SpO2 target now</span><b>${t}</b></div>`}
+  const dues=e.meds.filter(id=>M[id].ev&&(S.given[id]||[]).length).map(id=>{const gl=S.given[id];return{id,due:gl[gl.length-1]+M[id].ev*6e4}});
+  if(dues.length)h+=`<h3>Next doses</h3><ul class="marks">${dues.map(d=>`<li><span>${esc(M[d.id].n)}: ${esc(medDose(d.id,S.given[d.id].length))}</span><b data-due="${d.due}"></b></li>`).join('')}</ul>`;
+  const av=e.meds.filter(id=>!M[id].na&&M[id].av&&M[id].av()).map(id=>`${M[id].n}: ${M[id].av()}`);
+  if(av.length)h+=`<h3>Cautions</h3><ul class="list">${av.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`;
+  const its=items(e),done=its.filter(i=>S.done[i.id]).length;
+  h+=`<h3>Checklist</h3><div class="fine">${done} of ${its.length} done</div>`;
+  if(S.log.length)h+=`<h3>Log</h3><ul class="logl">${[...S.log].sort((a,b)=>b.t-a.t).slice(0,12).map(l=>`<li><code>${clk(l.t)} ${rel(l.t)}</code><span>${esc(l.x)}</span></li>`).join('')}</ul>`;
+  h+=`<button class="btn primary" id="copy" type="button">Copy note</button>`;
+  h+=`<p class="fine">Doses follow the cited guidelines; check them against your institution’s protocols. It does not replace clinical judgment or calling OB.</p>`;
+  $('out').innerHTML=h;
+  $('mbarmid').innerHTML=`<b>${esc(e.n)}</b><span class="el" data-el>${S.t0?mmss((Date.now()-S.t0)/1000):''}</span>`;
+  tick();
+}
+function tick(){
+  const now=Date.now();
+  document.querySelectorAll('[data-el]').forEach(el=>{if(S.t0)el.textContent=mmss((now-S.t0)/1000)});
+  document.querySelectorAll('[data-mark]').forEach(li=>{const[b,s]=li.dataset.mark.split('|');const bt=base(b||null);if(!bt)return;const left=(bt+(+s)*1e3-now)/1000;
+    li.className=left<=0?'past':left<=30?'due':'';li.querySelector('b').textContent=left<=0?`passed ${clk(bt+(+s)*1e3)}`:`in ${mmss(left)}`});
+  document.querySelectorAll('[data-due]').forEach(el=>{const left=(+el.dataset.due-now)/1000;el.textContent=left<=0?'due now':`in ${mmss(left)}`});
+}
+setInterval(tick,1000);
+
+function renderPane(){$('pane').innerHTML={pt:panePt,em:paneEm,run:paneRun,note:paneNote}[S.step]()}
+function render(keep){const y=window.scrollY;renderSteps();renderPane();renderOut();if(keep)window.scrollTo(0,y)}
+
+document.addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]');if(st){S.step=st.dataset.step;render();window.scrollTo(0,0);return}
+  const f=e.target.closest('[data-fac]');if(f){const k=f.dataset.fac;S.f=has(k)?S.f.filter(x=>x!==k):[...S.f,k];render(true);return}
+  const em=e.target.closest('[data-em]');if(em){const id=em.dataset.em;if(S.em!==id){S.em=id;if(S.t0)S.log.push({t:Date.now(),x:`Emergency: ${EM(id).n}`})}S.step='run';render();window.scrollTo(0,0);return}
+  const c=e.target.closest('[data-chk]');if(c){const id=c.dataset.chk;const it=items(EM(S.em)).find(i=>i.id===id);
+    if(S.done[id]){const t=S.done[id];delete S.done[id];S.log=S.log.filter(l=>!(l.t===t&&l.x===it.t))}
+    else{startClock();const t=Date.now();S.done[id]=t;S.log.push({t,x:it.t})}render(true);return}
+  const gv=e.target.closest('[data-give]');if(gv){const id=gv.dataset.give;startClock();const gl=S.given[id]||(S.given[id]=[]);const t=Date.now();
+    const cv=!M[id].na&&M[id].av&&M[id].av();S.log.push({t,x:`${M[id].n}: ${medDose(id,gl.length)}${cv?` (given despite caution: ${cv})`:''}`});gl.push(t);render(true);return}
+  if(e.target.closest('#start')){startClock();render(true);return}
+  if(e.target.closest('#addevt')){const v=$('evt').value.trim();if(v){addLog(v);render(true)}return}
+  if(e.target.closest('#copy')){copy(noteText());return}
+  if(e.target.closest('#seeRecs')){$('out').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('#reset')){const b=$('reset');if(b.dataset.armed){S=blank();render();window.scrollTo(0,0)}else{b.dataset.armed='1';b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.armed;b.textContent='New patient'},2500)}return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evt'){e.preventDefault();$('addevt').click()}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;S.v[t.dataset.k]=t.value;renderOut()});
+async function copy(t){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+  const el=document.createElement('div');el.className='toast';el.textContent=ok?'Copied.':'Couldn’t copy on this device.';document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
+render();
+</script>
+<link rel="stylesheet" href="../ehr.css"><script src="../ehr.js"></script>
+</body>
+</html>
