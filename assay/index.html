@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Assay">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EBEFF2">
+<title>Assay</title>
+<style>
+/* Assay: lab pattern interpreter. Sodium (tonicity, urine osm and sodium, free water deficit, correction limits), potassium, calcium (albumin-corrected,
+   PTH-based), anion and osmolar gaps, kidney (KDIGO stage, CKD-EPI 2021, FENa/FEUrea, sediment), liver (R factor, AST:ALT, Hy's law, MELD-Na,
+   MELD 3.0, Maddrey), anemia (MCV, iron studies, Mentzer, reticulocyte production index, B12/folate), hemolysis and smear, platelets, coagulation
+   (isolated PT, PTT, both; ISTH DIC; PCC by INR), thyroid; worked arithmetic, causes that fit the context, what to send next, and a note.
+   Base palette matches PANACEA; ehr.css (loaded last) applies the shared EHR look. */
+
+:root{
+  --bg:#EBEFF2;--surface:#FFFFFF;--ink:#14233A;--muted:#5A6A7E;--line:#D2DAE1;
+  --accent:#1D4ED0;--accent-ink:#FFFFFF;--accent-soft:#E1E9FB;
+  --warn:#A8261C;--warn-soft:#FBE7E5;--amber:#8A5A00;--amber-soft:#FCF0D6;--ok:#1D6E49;--ok-soft:#E1F2E9;--paper:#FBFCFD;
+  --f-body:"Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light only;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.titlerow{display:flex;align-items:center;gap:8px}
+.top h1{margin:0;font-size:1.5rem}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--muted);text-decoration:none}
+.homebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:700;font-size:.9rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:.82rem}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px;margin-top:10px}
+.stepbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.stepbtn .n{font-size:.7rem;font-weight:700;color:var(--muted)}
+.stepbtn .t{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stepbtn .sh{display:none}
+.mbar{display:none}
+.stepbtn[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.ph{display:flex;flex-direction:column;gap:3px}
+.ph .eb{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ph h2{margin:0;font-size:1.3rem}
+.ph .cue{margin:0;color:var(--muted);font-size:.9rem}
+.sec h3{margin:0 0 8px;font-size:.98rem}
+.sec{display:flex;flex-direction:column;gap:8px}
+.flab{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:.88rem;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.chip small{display:block;font-size:.72rem;opacity:.8;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.in{display:flex;flex-direction:column;gap:3px;min-width:92px;flex:1 1 92px;max-width:150px}
+.in>span{font-size:.74rem;font-weight:700;color:var(--muted)}
+.in input,.in select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:16px;width:100%;min-height:38px}
+.in input:focus,.in select:focus{outline:2px solid var(--accent);outline-offset:0}
+.in.wide{max-width:none;flex:2 1 180px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kpi{background:#F4F6F8;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.kpi.bad{background:var(--warn-soft)}.kpi.bad b{color:var(--warn)}
+.kpi.mid{background:var(--amber-soft)}.kpi.mid b{color:var(--amber)}
+.kpi.good{background:var(--ok-soft)}.kpi.good b{color:var(--ok)}
+table.set{width:100%;border-collapse:collapse;font-size:.92rem}
+table.set th,table.set td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.set th{width:34%;color:var(--muted);font-weight:700;font-size:.8rem}
+table.set td b{font-size:1.02rem}
+table.set td small{display:block;color:var(--muted)}
+.cite{font-size:.72rem;color:var(--muted);font-style:italic}
+.note-box{background:#F4F6F8;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.tcard{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;text-align:left;cursor:pointer}
+.tcard b{display:block}.tcard span{font-size:.8rem;color:var(--muted)}
+.tcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.flow{border-left:3px solid var(--accent);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:6px}
+.flow h4{margin:6px 0 0;font-size:.9rem}
+.out{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;max-height:calc(100vh - 90px);overflow:auto}
+.out h3{margin:0;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rec{border-radius:10px;padding:9px 11px;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.rec .h{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.rec .h b{font-size:.95rem}
+.rec p{margin:0;font-size:.86rem}
+.pri{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px}
+.rec.now{border-color:#E5A69F;background:#FFF7F6}.rec.now .pri{background:var(--warn-soft);color:var(--warn)}
+.rec.next{border-color:#EBCB86;background:#FFFCF4}.rec.next .pri{background:var(--amber-soft);color:var(--amber)}
+.rec.con .pri{background:var(--accent-soft);color:var(--accent)}
+.rec.ok{border-color:#A9D6BE;background:#F6FBF8}.rec.ok .pri{background:var(--ok-soft);color:var(--ok)}
+.miss{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.miss li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;cursor:pointer}
+.miss .bx{flex:none;width:18px;height:18px;border:1.5px solid #9AA9B8;border-radius:4px;margin-top:1px;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700}
+.miss li.done .bx{background:var(--ok);border-color:var(--ok)}
+.miss li.done .tx{color:var(--muted);text-decoration:line-through}
+.miss .tx small{display:block;color:var(--muted);font-size:.74rem}
+pre.dict{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:10px;padding:10px;margin:0}
+.empty{color:var(--muted);font-size:.9rem;background:#F4F6F8;border-radius:10px;padding:10px 12px}
+.pfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.fine{font-size:.76rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:700;font-size:.9rem;z-index:40}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .out{position:static;max-height:none}
+  .steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stepbtn{padding:6px}
+  .stepbtn .t{font-size:.8rem}
+  .stepbtn .lg{display:none}.stepbtn .sh{display:inline}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));gap:10px;align-items:center}
+  .mbar .mid{flex:1;font-size:.85rem;font-weight:700;color:var(--muted)}
+  .mbar .mid b{color:var(--warn)}
+  .wrap{padding-bottom:80px}
+  .out{scroll-margin-top:70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dz{display:flex;flex-direction:column;gap:6px}
+.dzi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)}
+.dzi b{display:block;font-size:.95rem}
+.dzi span{font-size:.84rem;color:var(--muted)}
+.dzi.p{border-color:var(--accent);background:var(--accent-soft)}
+.step{border-left:3px solid var(--line);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:4px}
+.step.hit{border-left-color:var(--accent)}
+.step h4{margin:0;font-size:.92rem}
+.step p{margin:0;font-size:.88rem}
+.step code{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:4px;padding:1px 5px}
+.ddl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.ddl li{padding:4px 8px;border-radius:6px;background:#F4F6F8}
+.ddl li.fit{background:var(--ok-soft)}
+.ddl li.fit::before{content:'Fits · ';font-weight:700;color:var(--ok)}
+.ddl li small{display:block;color:var(--muted);font-size:.78rem}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:.88rem;font-weight:600}
+.in.xs{max-width:110px}
+
+.steps{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.modh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.modh h3{margin:0;font-size:1.05rem}
+.modh .tag{font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:2px 7px}
+.tag.bad{background:var(--warn-soft);color:var(--warn)}.tag.mid{background:var(--amber-soft);color:var(--amber)}.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.head{font-weight:700;font-size:.98rem}
+.rec{cursor:pointer}
+.rec.bad{border-color:#E5A69F;background:#FFF7F6}.rec.mid{border-color:#EBCB86;background:#FFFCF4}.rec.ok{border-color:#A9D6BE;background:#F6FBF8}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:6px 12px;min-height:34px;cursor:pointer;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.lnk{color:var(--accent);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="titlerow"><a class="homebtn" href="../#clinical" aria-label="Back to Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a><h1>Assay</h1></div>
+      <p>Enter the labs you have; get the pattern, the arithmetic, the causes that fit, and what to send next.</p>
+    </div>
+    <button class="btn" id="reset" type="button">New labs</button>
+  </header>
+  <nav class="steps" aria-label="Steps" id="steps"></nav>
+  <div class="grid">
+    <section class="pane" id="pane"></section>
+    <aside class="out" id="out" aria-label="Interpretation"></aside>
+  </div>
+</div>
+<div class="mbar" id="mbar"><span class="mid" id="mbarmid"></span><button class="btn primary" type="button" id="seeRecs">Read ↓</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank=()=>({step:'pt',v:{},f:[],sex:null,vol:null,sed:[],smear:[],dat:null,dd:null});
+let S=blank();
+const n=k=>{const x=parseFloat(S.v[k]);return isFinite(x)?x:null};
+const has=k=>S.f.includes(k);
+const fx=(x,d=1)=>(+x.toFixed(d)).toString();
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+const CX=[['thiazide','Thiazide'],['loop','Loop diuretic'],['vomit','Vomiting / NG losses'],['diarrhea','Diarrhea'],['hf','Heart failure'],['cirrhosis','Cirrhosis'],['ckd','CKD'],['dialysis','Dialysis'],['alcohol','Heavy alcohol use'],['malnut','Poor intake / malnutrition'],['siadhrx','SSRI, carbamazepine or other SIADH drug'],['lithium','Lithium'],['raas','ACEi, ARB, spironolactone or trimethoprim'],['nephro','NSAIDs, contrast or aminoglycosides'],['heparin','Heparin'],['warfarin','Warfarin'],['doac','DOAC'],['pregnant','Pregnant / postpartum'],['malig','Malignancy'],['sepsis','Sepsis or shock'],['hemolyzed','Sample hemolyzed'],['transf','Recent transfusion'],['enceph','Encephalopathy'],['ecg','ECG changes (peaked T, wide QRS, U waves)'],['sx','Severe symptoms (seizure, coma, confusion)'],['amio','Amiodarone'],['biotin','Biotin supplements'],['bleed','Active bleeding']];
+const SED=[['bland','Bland'],['mbc','Muddy brown casts'],['rbc','RBC casts / dysmorphic RBCs'],['wbc','WBC casts'],['eos','Urine eosinophils'],['myo','Heme+ dipstick, no RBCs']];
+const SMEAR=[['schisto','Schistocytes'],['sphero','Spherocytes'],['bite','Bite / blister cells'],['target','Target cells'],['hyperseg','Hypersegmented neutrophils'],['blasts','Blasts'],['teardrop','Teardrop cells'],['clumps','Platelet clumps']];
+
+/* ---------- module scaffolding ---------- */
+const mod=t=>({t,head:'',sev:'ok',kp:[],st:[],dd:[],send:[],flag:[],note:'',pearl:[]});
+const st=(m,h,p,hit=true)=>m.st.push({h,p,hit});
+const dd=(m,n,w,fit)=>m.dd.push({n,w,fit:!!fit});
+const kp=(m,l,v,c='')=>m.kp.push([l,v,c]);
+const sendAll=(m,...a)=>a.forEach(x=>m.send.push(x));
+
+/* ---------- sodium ---------- */
+const lc1=t=>t&&/^[A-Z][a-z ]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+function mNa(){
+  const na=n('na');if(na==null)return null;const m=mod('Sodium');
+  const glu=n('glu'),sosm=n('sosm'),uosm=n('uosm'),una=n('una'),bun=n('bun'),k=n('k'),age=n('age'),wt=n('wt');
+  kp(m,'Na',na,na<125||na>155?'bad':na<135||na>145?'mid':'good');
+  let cNa=na;
+  if(glu!=null&&glu>100){cNa=na+1.6*(glu-100)/100;st(m,'Correct for glucose',`${na} + 1.6 × (${glu} − 100)/100 = ${fx(cNa)} (Hillier, 2.4 per 100: ${fx(na+2.4*(glu-100)/100)})`);kp(m,'Corrected Na',fx(cNa))}
+  if(glu!=null&&bun!=null){const co=2*na+glu/18+bun/2.8;kp(m,'Calc osm',fx(co,0));if(sosm!=null){const g=sosm-co;kp(m,'Osm gap',fx(g,0),g>10?'mid':'');st(m,'Osmolar gap',`Measured ${sosm} − calculated (2·Na + glu/18 + BUN/2.8 = ${fx(co,0)}) = ${fx(g,0)}${g>10?': >10, unmeasured osmoles (alcohols, mannitol, glycine) → see Buffer and tox':''}`,g>10)}}
+  if(na<135&&cNa>=135){m.sev='mid';m.head=`Translocational hyponatremia (corrected Na ${fx(cNa)})`;st(m,'Interpretation','Glucose is pulling water out of cells; corrected sodium is normal. Follow the corrected value as glucose falls: a corrected Na that rises toward 145+ during DKA treatment means a free water deficit.');dd(m,'Hyperglycemia (DKA, HHS)','',true);m.note=`Hyponatremia from hyperglycemia (Na ${na}, corrected ${fx(cNa)}).`}
+  else if(na>=135&&cNa>145){m.sev='mid';m.head=`Corrected Na ${fx(cNa)}: hidden hypernatremia`;st(m,'Interpretation','Measured sodium is normal but the glucose-corrected value is high: a large free water deficit (osmotic diuresis). Expect sodium to climb as glucose falls.');dd(m,'Osmotic diuresis (DKA, HHS)','',true);m.note=`Glucose-corrected Na ${fx(cNa)} (measured ${na}): free water deficit.`}
+  else if(na<135){
+    const sev=na<125?'severe':na<130?'moderate':'mild';m.sev=na<125||has('sx')?'bad':'mid';
+    let path='';
+    if(sosm!=null&&sosm>=295){path='Hypertonic hyponatremia';st(m,'Tonicity',`Serum osm ${sosm} (≥295): hypertonic. Water is drawn out of cells by glucose, mannitol or contrast.`);dd(m,'Hyperglycemia','Na falls ~1.6–2.4 per 100 mg/dL glucose',glu>250);dd(m,'Mannitol, glycine, contrast','Measured osm high with an osmolar gap',false)}
+    else if(sosm!=null&&sosm>=275){path='Isotonic (pseudo)hyponatremia';st(m,'Tonicity',`Serum osm ${sosm} (275–294): isotonic. Lab artifact from high lipids or protein when measured by indirect ISE.`);dd(m,'Hypertriglyceridemia','Send lipids; direct ISE (blood gas) sodium will be normal',false);dd(m,'Paraproteinemia (myeloma)','Total protein; direct ISE',has('malig'));dd(m,'Isotonic fluid absorption (glycine, sorbitol irrigation)','Post-TURP or hysteroscopy',false);sendAll(m,'Sodium on a blood gas (direct ISE)','Lipids, total protein')}
+    else{
+      st(m,'Tonicity',sosm!=null?`Serum osm ${sosm} (<275): hypotonic. Continue.`:`No serum osm: assumed hypotonic${glu>250?', but glucose is high; check corrected Na':''}. Send serum osm to confirm.`,sosm!=null);
+      if(sosm==null)m.send.push('Serum osmolality');
+      if(uosm!=null&&uosm<100){path='Hypotonic, dilute urine (ADH suppressed)';st(m,'Urine osm',`${uosm} (<100): ADH is off; the kidney is excreting dilute urine. Intake outstrips solute.`);
+        dd(m,'Beer potomania','Low solute intake with heavy beer',has('alcohol'));dd(m,'Tea and toast diet','Low protein and salt intake',has('malnut'));dd(m,'Primary polydipsia','Psychiatric illness, very high water intake',false);dd(m,'Reset osmostat','Stable mild hyponatremia',false);
+        m.flag.push('Dilute urine: high risk of overcorrection once solute is given. Check Na every 2–4 h and watch urine output.')}
+      else{
+        st(m,'Urine osm',uosm!=null?`${uosm} (≥100): ADH is active. Next: urine sodium and volume.`:'No urine osm: send it (≥100 means ADH is active).',uosm!=null);if(uosm==null)m.send.push('Urine osmolality');
+        const diur=has('thiazide')||has('loop');
+        if(una!=null&&una<30){path='Hypotonic, low urine Na (low effective volume)';st(m,'Urine Na',`${una} (<30): the kidney is holding sodium; effective arterial volume is low.`);
+          dd(m,'GI losses (vomiting, diarrhea)','Hypovolemic; urine Na low (except vomiting with bicarbonaturia)',has('diarrhea')||has('vomit'));dd(m,'Remote diuretic use','Diuretic effect has worn off',diur);dd(m,'Heart failure','Hypervolemic, low effective volume',has('hf')||S.vol==='hyper');dd(m,'Cirrhosis','Hypervolemic, low effective volume',has('cirrhosis'));dd(m,'Nephrotic syndrome','Edema, proteinuria',false);dd(m,'Third spacing (pancreatitis, burns)','',has('sepsis'))}
+        else if(una!=null){path='Hypotonic, high urine Na';st(m,'Urine Na',`${una} (≥30): sodium is reaching the urine. Sort by volume status${S.vol?` (marked ${S.vol}volemic)`:''}.`);
+          if(diur)m.flag.push('On a diuretic: urine Na is unreliable. Fractional excretion of uric acid >12% favors SIADH.');
+          const v=S.vol;
+          if(!v||v==='hypo'){dd(m,'Diuretics (especially thiazides)','Hypovolemic or euvolemic; urine Na high while on it',has('thiazide'));dd(m,'Primary adrenal insufficiency','Hyperkalemia, hypotension, eosinophilia',k!=null&&k>5);dd(m,'Vomiting with bicarbonaturia','Urine Cl low despite high Na',has('vomit'));dd(m,'Renal or cerebral salt wasting','After neurosurgery or SAH; hypovolemic',false)}
+          if(!v||v==='eu'){dd(m,'SIADH','Euvolemic, Uosm >100, UNa >30, low uric acid; diagnosis of exclusion',has('siadhrx')||has('malig'));dd(m,'Glucocorticoid deficiency (secondary adrenal)','AM cortisol',false);dd(m,'Hypothyroidism','Usually severe hypothyroidism',false);dd(m,'Thiazide (can look euvolemic)','',has('thiazide'))}
+          if(!v||v==='hyper'){dd(m,'AKI or CKD','Can’t excrete free water',has('ckd')||(n('cr')!=null&&n('cr')>2))}
+        }else{path='Hypotonic hyponatremia';st(m,'Urine Na','Not entered: send urine sodium (with urine osm and creatinine) before treating if possible.',false);m.send.push('Urine sodium');
+          dd(m,'Hypovolemia (GI losses, diuretics)','',has('vomit')||has('diarrhea')||has('thiazide'));dd(m,'SIADH','',has('siadhrx')||has('malig'));dd(m,'Heart failure or cirrhosis','',has('hf')||has('cirrhosis'));dd(m,'Low solute intake (beer potomania)','',has('alcohol')||has('malnut'))}
+      }
+      const hiRisk=na<=105||has('alcohol')||has('malnut')||has('cirrhosis')||(k!=null&&k<3.5);
+      st(m,'Correction limit',`${hiRisk?'High osmotic demyelination risk (':''}${[na<=105?'Na ≤105':'',has('alcohol')?'alcohol':'',has('malnut')?'malnutrition':'',has('cirrhosis')?'liver disease':'',k!=null&&k<3.5?'hypokalemia':''].filter(Boolean).join(', ')}${hiRisk?'): aim 4–6 mEq/L in 24 h, max 8.':'Max 8 mEq/L in any 24 h (aim 4–8).'} Target by tomorrow: ≤${na+8}.`);
+      if(has('sx')||na<120)m.flag.push(`${has('sx')?'Severe symptoms':`Na ${na} (<120): if any neurologic symptoms`}: 3% saline 100–150 mL IV over 10–20 min, repeat up to twice to raise Na 4–6 mEq/L; recheck after each bolus.`);
+      if(n('tsh')==null)m.send.push('TSH');sendAll(m,'AM cortisol','Uric acid');
+    }
+    m.head=`${sev[0].toUpperCase()+sev.slice(1)} hyponatremia${path?' · '+lc1(path):''}`;
+    m.note=`Hyponatremia, ${sev} (Na ${na}${cNa!==na?`, corrected ${fx(cNa)}`:''}${sosm!=null?`, Sosm ${sosm}`:''}${uosm!=null?`, Uosm ${uosm}`:''}${una!=null?`, UNa ${una}`:''}): ${lc1(path)||'workup pending'}.`;
+  }else if(na>145){
+    m.sev=na>155?'bad':'mid';const sev=na>160?'severe':na>150?'moderate':'mild';
+    const old=age!=null&&age>=65,f=S.sex==='F';const fac=f?(old?.45:.5):(old?.5:.6);
+    if(wt){const tbw=wt*fac,def=tbw*(na/140-1);kp(m,'Free water deficit',`${fx(def)} L`,def>3?'bad':'mid');st(m,'Free water deficit',`TBW = ${wt} kg × ${fac} = ${fx(tbw)} L; deficit = ${fx(tbw)} × (${na}/140 − 1) = ${fx(def)} L. Add ongoing losses.`)}
+    else st(m,'Free water deficit','Enter weight (and sex, age) to calculate.',false);
+    if(uosm!=null){if(uosm>600){st(m,'Urine osm',`${uosm} (>600): concentrating normally. Water loss outside the kidney or no access to water.`);dd(m,'Insensible losses (fever, burns, ventilator)','',has('sepsis'));dd(m,'GI losses','',has('diarrhea')||has('vomit'));dd(m,'Impaired thirst or no access to water','Elderly, altered, intubated',has('enceph')||old)}
+      else if(uosm<300){st(m,'Urine osm',`${uosm} (<300): the kidney can’t concentrate: diabetes insipidus.`);dd(m,'Nephrogenic DI','Lithium, hypercalcemia, hypokalemia',has('lithium')||(n('ca')!=null&&n('ca')>10.5)||(k!=null&&k<3));dd(m,'Central DI','Head injury, neurosurgery; responds to desmopressin',false)}
+      else{st(m,'Urine osm',`${uosm} (300–600): osmotic diuresis or partial DI.`);dd(m,'Osmotic diuresis (glucose, urea, mannitol)','',glu>250);dd(m,'Partial DI','Desmopressin challenge',has('lithium'))}}
+    else{m.send.push('Urine osmolality');dd(m,'Free water loss without replacement','',has('enceph'));dd(m,'Diabetes insipidus','',has('lithium'))}
+    st(m,'Correction',`Chronic (>48 h): lower by ≤10 mEq/L per 24 h (target by tomorrow ≥${na-10}). Hyperacute (<48 h): can correct faster. Use enteral water or D5W.`);
+    m.head=`${sev[0].toUpperCase()+sev.slice(1)} hypernatremia`;m.note=`Hypernatremia, ${sev} (Na ${na}${uosm!=null?`, Uosm ${uosm}`:''})${wt?`; free water deficit ~${fx(wt*fac*(na/140-1))} L`:''}.`;
+  }else{m.head='Sodium normal';m.note=''}
+  return m;
+}
+
+/* ---------- potassium ---------- */
+function mK(){
+  const k=n('k');if(k==null)return null;const m=mod('Potassium');const hco3=n('hco3'),cr=n('cr'),glu=n('glu'),mg=n('mg'),uk=n('uk'),ucr=n('ucr'),plt=n('plt'),wbc=n('wbc');
+  kp(m,'K',k,k>=6.5||k<2.5?'bad':k>5||k<3.5?'mid':'good');
+  if(k>5){
+    const sev=k>=6.5?'severe':k>=6?'moderate':'mild';m.sev=k>=6||has('ecg')?'bad':'mid';
+    if(has('hemolyzed')||(plt!=null&&plt>500)||(wbc!=null&&wbc>50)){st(m,'Pseudohyperkalemia?',`${has('hemolyzed')?'Sample hemolyzed. ':''}${plt>500?`Platelets ${plt}k. `:''}${wbc>50?`WBC ${wbc}k. `:''}Repeat without a tourniquet, or a whole-blood K on a gas.`);dd(m,'Pseudohyperkalemia','Hemolysis, thrombocytosis, leukocytosis, fist clenching',true)}
+    dd(m,'AKI or CKD','Reduced excretion',has('ckd')||has('dialysis')||(cr!=null&&cr>2));dd(m,'Medications','ACEi/ARB, MRA, trimethoprim, heparin, NSAIDs, calcineurin inhibitors',has('raas')||has('heparin')||has('nephro'));
+    dd(m,'Acidosis (shift)','Mostly mineral acidosis',hco3!=null&&hco3<20);dd(m,'Insulin deficiency / hyperglycemia','DKA, HHS',glu!=null&&glu>250);dd(m,'Cell breakdown','Rhabdomyolysis, tumor lysis, hemolysis, GI bleed',has('malig')||has('transf'));dd(m,'Adrenal insufficiency','Low Na, hypotension',n('na')!=null&&n('na')<135&&!(glu>250));
+    st(m,'Urgency',`${sev} (${k})${has('ecg')?' with ECG changes':''}. ${k>=6.5||has('ecg')?'Treat now and put on a monitor.':'Recheck, find the cause, stop offending drugs.'}`);
+    if(k>=6||has('ecg'))m.flag.push(`Treat: calcium gluconate 3 g IV over 5–10 min (if ECG changes; repeat if no effect) → regular insulin 5–10 units IV with dextrose 25 g${glu!=null&&glu>250?' (glucose is high: insulin alone may do)':''}, glucose hourly for 4–6 h → albuterol 10–20 mg nebulized → ${hco3!=null&&hco3<20?'sodium bicarbonate (acidotic) → ':''}remove: K binder (sodium zirconium cyclosilicate 10 g), loop diuretic if making urine, dialysis if refractory or anuric.`);
+    m.head=`${sev[0].toUpperCase()+sev.slice(1)} hyperkalemia`;m.note=`Hyperkalemia, ${sev} (K ${k})${has('ecg')?' with ECG changes':''}.`;
+    m.send.push('ECG');
+  }else if(k<3.5){
+    const sev=k<2.5?'severe':k<3?'moderate':'mild';m.sev=k<3||has('ecg')?'bad':'mid';
+    if(mg!=null)st(m,'Magnesium',mg<2?`Mg ${mg}: low; replete first or the potassium won’t hold.`:`Mg ${mg}: adequate.`,mg<2);else m.send.push('Magnesium');
+    if(uk!=null&&ucr!=null){const r=uk/(ucr/100);kp(m,'Urine K/Cr',`${fx(r,0)} mEq/g`);
+      if(r<13){st(m,'Urine K/creatinine',`${fx(r,0)} mEq/g (<13): the kidney is conserving K. GI loss, poor intake or a shift.`);dd(m,'GI losses (diarrhea, laxatives)','Often with non-gap acidosis',has('diarrhea'));dd(m,'Shift (insulin, β-agonists, alkalosis, refeeding)','',false);dd(m,'Poor intake','',has('malnut')||has('alcohol'))}
+      else{st(m,'Urine K/creatinine',`${fx(r,0)} mEq/g (≥13): renal loss. Sort by acid–base${hco3!=null?` (HCO3 ${hco3})`:''}.`);
+        if(hco3!=null&&hco3<22){dd(m,'Renal tubular acidosis (type 1 or 2)','Non-gap acidosis with urinary K loss',true);dd(m,'DKA (osmotic diuresis)','',glu>250)}
+        else{dd(m,'Diuretics','Thiazide or loop',has('thiazide')||has('loop'));dd(m,'Vomiting / NG suction','Alkalosis, low urine Cl',has('vomit'));dd(m,'Mineralocorticoid excess','Hypertension: primary aldosteronism, renovascular, Cushing’s',false);dd(m,'Gitelman / Bartter','Normotensive, alkalotic, off diuretics',false)}
+        dd(m,'Hypomagnesemia','Drives renal K wasting',mg!=null&&mg<2)}}
+    else{m.send.push('Urine K and creatinine (spot)');dd(m,'Diuretics','',has('thiazide')||has('loop'));dd(m,'GI losses','',has('vomit')||has('diarrhea'));dd(m,'Shift (insulin, β-agonists, alkalosis)','',false);dd(m,'Hypomagnesemia','',mg!=null&&mg<2)}
+    st(m,'Replacement',`Roughly 10 mEq raises K ~0.1 mEq/L (more when K is very low). Oral preferred; IV ≤10 mEq/h peripheral, ≤20 mEq/h central on a monitor. ${k<3?'Total deficit is often 200–400 mEq at this level.':''}`);
+    m.head=`${sev[0].toUpperCase()+sev.slice(1)} hypokalemia`;m.note=`Hypokalemia, ${sev} (K ${k}${mg!=null?`, Mg ${mg}`:''}).`;
+  }else{m.head='Potassium normal'}
+  return m;
+}
+
+/* ---------- calcium ---------- */
+function mCa(){
+  const ca=n('ca'),ica=n('ica'),alb=n('alb'),pth=n('pth'),phos=n('phos'),mg=n('mg');if(ca==null&&ica==null)return null;const m=mod('Calcium');
+  let c=ca;if(ca!=null&&alb!=null&&alb<4){c=ca+.8*(4-alb);st(m,'Correct for albumin',`${ca} + 0.8 × (4 − ${alb}) = ${fx(c)} mg/dL. An ionized calcium is better when albumin is low or the patient is critically ill.`);kp(m,'Corrected Ca',fx(c))}
+  if(ca!=null)kp(m,'Ca',ca);
+  let hi=null;if(ica!=null){kp(m,'iCa',ica,ica>1.32||ica<1.12?'mid':'good');hi=ica>1.32?true:ica<1.12?false:null;st(m,'Ionized calcium',`${ica} mmol/L (normal ~1.12–1.32): ${hi===true?'high':hi===false?'low':'normal'}. Trust this over the corrected total.`)}
+  else if(c!=null)hi=c>10.5?true:c<8.5?false:null;
+  if(hi===true){
+    const lvl=c!=null?(c>=14?'severe':c>=12?'moderate':'mild'):'';m.sev=c>=14||has('sx')?'bad':'mid';
+    if(pth!=null){if(pth>=20){st(m,'PTH',`${pth} pg/mL: high or inappropriately normal → PTH-mediated.`);dd(m,'Primary hyperparathyroidism','Most common outpatient cause; low phos',true);dd(m,'Familial hypocalciuric hypercalcemia','Low urine Ca/Cr clearance (<0.01)',false);dd(m,'Lithium','',has('lithium'));dd(m,'Tertiary hyperparathyroidism','CKD, after transplant',has('ckd')||has('dialysis'))}
+      else{st(m,'PTH',`${pth} pg/mL: suppressed → not PTH-mediated.`);dd(m,'Malignancy (PTHrP, bone metastases, myeloma)','Most common inpatient cause; often severe',has('malig'));dd(m,'Vitamin D: granulomatous disease or lymphoma (1,25-D), intoxication (25-D)','',false);dd(m,'Thiazide, milk-alkali, vitamin A','',has('thiazide'));dd(m,'Immobilization, hyperthyroidism','',false);sendAll(m,'PTHrP','25-OH and 1,25-OH vitamin D','SPEP / free light chains')}}
+    else{st(m,'PTH','Not entered: PTH is the first branch point.',false);m.send.push('PTH');dd(m,'Primary hyperparathyroidism','',false);dd(m,'Malignancy','',has('malig'));dd(m,'Thiazide or lithium','',has('thiazide')||has('lithium'))}
+    if(c>=14||has('sx'))m.flag.push('Severe or symptomatic hypercalcemia: NS 200–300 mL/h (UOP 100–150 mL/h; watch volume) → calcitonin 4 IU/kg SC/IM q12h (works in hours) → zoledronic acid 4 mg IV over ≥15 min (renal dosing) or denosumab in renal failure; dialysis if refractory.');
+    m.head=`Hypercalcemia${lvl?', '+lvl:''}`;m.note=`Hypercalcemia (${ica!=null?`iCa ${ica}`:`Ca ${ca}${c!==ca?`, corrected ${fx(c)}`:''}`}${pth!=null?`, PTH ${pth}`:''}).`;
+  }else if(hi===false){
+    m.sev=(c!=null&&c<7.5)||(ica!=null&&ica<.9)||has('sx')?'bad':'mid';
+    if(mg!=null&&mg<1.5)st(m,'Magnesium',`Mg ${mg}: low magnesium blocks PTH; replete it.`);else if(mg==null)m.send.push('Magnesium');
+    if(pth==null)m.send.push('PTH');if(phos==null)m.send.push('Phosphorus');
+    const pHi=phos!=null&&phos>4.5;
+    dd(m,'Hypoparathyroidism (post-surgical, autoimmune)','Low PTH, high phos',pth!=null&&pth<20&&pHi);dd(m,'Vitamin D deficiency','High PTH, low phos',pth!=null&&pth>65&&phos!=null&&phos<2.5);dd(m,'CKD','High phos, high PTH',has('ckd')||has('dialysis'));
+    dd(m,'Hypomagnesemia','',mg!=null&&mg<1.5);dd(m,'Pancreatitis, sepsis','',has('sepsis'));dd(m,'Tumor lysis, rhabdomyolysis','High phos',pHi&&has('malig'));dd(m,'Massive transfusion (citrate)','',has('transf'));
+    if(has('sx')||(ica!=null&&ica<.9)||(c!=null&&c<7.5))m.flag.push('Symptomatic or severe: calcium gluconate 1–2 g IV over 10–20 min, then infusion; check QTc and replete magnesium.');
+    m.head='Hypocalcemia';m.note=`Hypocalcemia (${ica!=null?`iCa ${ica}`:`Ca ${ca}${c!==ca?`, corrected ${fx(c)}`:''}`}).`;
+  }else m.head='Calcium normal';
+  return m;
+}
+
+/* ---------- gaps and other chemistry ---------- */
+function mGap(){
+  const na=n('na'),cl=n('cl'),hco3=n('hco3'),alb=n('alb'),mg=n('mg'),phos=n('phos');if(na==null||cl==null||hco3==null)return null;const m=mod('Anion gap');
+  const ag=na-cl-hco3;let cag=ag;st(m,'Anion gap',`${na} − (${cl} + ${hco3}) = ${ag}`);kp(m,'AG',ag,ag>12?'mid':'');
+  if(alb!=null&&alb<4){cag=ag+2.5*(4-alb);st(m,'Albumin correction',`${ag} + 2.5 × (4 − ${alb}) = ${fx(cag)}`);kp(m,'Corrected AG',fx(cag),cag>12?'mid':'')}
+  if(cag>12){m.sev='mid';const dr=(cag-12)/(24-hco3);if(hco3<24){kp(m,'Delta ratio',fx(dr,2));st(m,'Delta ratio',`(${fx(cag)} − 12)/(24 − ${hco3}) = ${fx(dr,2)}: ${dr<1?'<1, a non-gap acidosis is also present':dr>2?'>2, a metabolic alkalosis is also present':'1–2, pure gap acidosis'}.`)}
+    dd(m,'Lactate','',has('sepsis'));dd(m,'Ketones (DKA, alcoholic, starvation)','',n('glu')>250||has('alcohol')||has('malnut'));dd(m,'Uremia','',n('bun')>60);dd(m,'Toxic alcohols, salicylate, acetaminophen (5-oxoproline)','Check the osmolar gap',false);
+    m.head=`High anion gap (${fx(cag)})`;m.note=`Anion gap ${ag}${cag!==ag?` (albumin-corrected ${fx(cag)})`:''}.`;m.pearl.push('Run the gas through Buffer for compensation and mixed disorders.')}
+  else if(hco3<22){m.sev='mid';m.head='Non-gap acidosis pattern';dd(m,'Diarrhea','',has('diarrhea'));dd(m,'Saline resuscitation','',false);dd(m,'Renal tubular acidosis','Urine anion gap positive',false);m.note=`Low HCO3 ${hco3} with normal anion gap (${fx(cag)}).`}
+  else{m.head=`Anion gap normal (${fx(cag)})`}
+  if(ag<4)m.flag.push(`Very low anion gap (${ag}): hypoalbuminemia, paraprotein (IgG myeloma), lithium or bromide toxicity, or lab error.`);
+  if(mg!=null&&(mg<1.7||mg>2.6)){kp(m,'Mg',mg,mg<1.2||mg>4?'bad':'mid');m.flag.push(mg<1.7?`Mg ${mg} low: replete (2 g IV over 1–2 h, or 4 g over 4 h); causes K and Ca to fall.`:`Mg ${mg} high: renal failure or replacement; reflexes, RR, and calcium if symptomatic.`)}
+  if(phos!=null&&(phos<2.5||phos>4.5)){kp(m,'Phos',phos,phos<1||phos>7?'bad':'mid');if(phos<2.5)m.flag.push(`Phos ${phos} low${phos<1?' (severe: respiratory muscle weakness, hemolysis)':''}: refeeding, DKA treatment, alcohol, respiratory alkalosis. Replace if <1–2.`)}
+  return m;
+}
+
+/* ---------- kidney ---------- */
+function egfr(cr,age,f){const k=f?.7:.9,a=f?-.241:-.302;return 142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.2)*Math.pow(.9938,age)*(f?1.012:1)}
+function mKidney(){
+  const cr=n('cr');if(cr==null)return null;const m=mod('Kidney');const bun=n('bun'),bl=n('bcr'),age=n('age'),na=n('na'),una=n('una'),ucr=n('ucr'),uurea=n('uurea'),k=n('k'),hco3=n('hco3');
+  kp(m,'Cr',cr,cr>2?'bad':cr>1.2?'mid':'good');
+  let stage=0;
+  if(bl!=null){const r=cr/bl;kp(m,'× baseline',fx(r,1),r>=2?'bad':r>=1.5?'mid':'good');stage=r>=3||(cr>=4&&cr-bl>=.3)?3:r>=2?2:(r>=1.5||cr-bl>=.3)?1:0;
+    st(m,'KDIGO stage',`${cr}/${bl} = ${fx(r,1)}× baseline${cr-bl>=.3?`, rise of ${fx(cr-bl)} mg/dL`:''} → ${stage?'AKI stage '+stage:'no AKI by creatinine'}. (Stage 1: ≥1.5× or ≥0.3 in 48 h; 2: ≥2×; 3: ≥3×, ≥4.0, or dialysis.)`,stage>0)}
+  else st(m,'Baseline creatinine','Not entered: staging needs a baseline.',false);
+  if(age!=null&&S.sex){const e=egfr(cr,age,S.sex==='F');kp(m,'eGFR',fx(e,0),e<30?'bad':e<60?'mid':'good');st(m,'eGFR (CKD-EPI 2021)',`${fx(e,0)} mL/min/1.73 m²${stage?'. Not valid while creatinine is changing (AKI).':''}`)}
+  if(bun!=null){const r=bun/cr;kp(m,'BUN:Cr',fx(r,0));st(m,'BUN:creatinine',`${bun}/${cr} = ${fx(r,0)}: ${r>20?'>20, prerenal or upper GI bleed or high protein/steroids':r<10?'<10, intrinsic renal, liver disease or low protein intake':'indeterminate'}.`,r>20||r<10)}
+  let pattern='';
+  if(una!=null&&ucr!=null&&na!=null){const fe=una*cr/(na*ucr)*100;kp(m,'FENa',fx(fe,2)+'%',fe<1?'mid':fe>2?'bad':'');
+    st(m,'FENa',`(UNa ${una} × PCr ${cr}) / (PNa ${na} × UCr ${ucr}) × 100 = ${fx(fe,2)}%: ${fe<1?'<1%, prerenal (also contrast, early obstruction, rhabdo, glomerulonephritis, sepsis)':fe>2?'>2%, intrinsic (ATN)':'1–2%, indeterminate'}.`);
+    pattern=fe<1?'prerenal':fe>2?'intrinsic':'';
+    if(has('loop')||has('thiazide')){if(uurea!=null&&bun!=null){const feu=uurea*cr/(bun*ucr)*100;kp(m,'FEUrea',fx(feu,0)+'%');st(m,'FEUrea (on diuretics)',`(UUN ${uurea} × PCr ${cr}) / (BUN ${bun} × UCr ${ucr}) × 100 = ${fx(feu,0)}%: ${feu<35?'<35%, prerenal':feu>50?'>50%, intrinsic':'indeterminate'}. Use this over FENa on diuretics.`);pattern=feu<35?'prerenal':feu>50?'intrinsic':''}else{m.flag.push('On a diuretic: FENa is unreliable; send urine urea for FEUrea.');m.send.push('Urine urea nitrogen')}}}
+  else if(stage||cr>1.5)sendAll(m,'Urine sodium and creatinine (FENa)','Urinalysis with microscopy');
+  const sed=x=>S.sed.includes(x);
+  if(S.sed.length)st(m,'Sediment',SED.filter(([k])=>sed(k)).map(([,l])=>l).join(', ')+'.');
+  if(stage||cr>1.3){
+    dd(m,'Prerenal: hypovolemia, HF, cirrhosis (HRS), sepsis','Low FENa, bland sediment, BUN:Cr >20',pattern==='prerenal'||has('vomit')||has('diarrhea')||has('hf')||has('cirrhosis')||sed('bland'));
+    dd(m,'Acute tubular necrosis','Muddy brown granular casts, FENa >2%; sepsis, ischemia, contrast, aminoglycosides',pattern==='intrinsic'||sed('mbc')||has('nephro')||has('sepsis'));
+    dd(m,'Acute interstitial nephritis','WBC casts, eosinophils; PPIs, β-lactams, NSAIDs',sed('wbc')||sed('eos'));
+    dd(m,'Glomerulonephritis','RBC casts, dysmorphic RBCs, proteinuria → urgent nephrology',sed('rbc'));
+    dd(m,'Rhabdomyolysis / pigment','Heme+ without RBCs; CK',sed('myo'));
+    dd(m,'Obstruction','Bladder scan, renal ultrasound — always exclude',false);
+    dd(m,'Hemodynamic drugs: ACEi/ARB, NSAIDs','',has('raas')||has('nephro'));
+    if(!sed('myo'))m.send.push('Bladder scan or renal ultrasound');
+    const aeiou=[];if(hco3!=null&&hco3<12)aeiou.push(`acidosis (HCO3 ${hco3})`);if(k!=null&&k>=6.5)aeiou.push(`K ${k}`);if(bun!=null&&bun>100)aeiou.push(`BUN ${bun} (uremia if symptomatic)`);
+    if(aeiou.length)m.flag.push(`Possible dialysis indications (AEIOU): ${aeiou.join(', ')}; also refractory overload, dialyzable toxins, uremic pericarditis or encephalopathy.`);
+    m.sev=stage>=2||cr>3?'bad':'mid';
+    m.head=stage?`AKI stage ${stage}${pattern?' · '+pattern+' pattern':''}`:`Creatinine ${cr}${pattern?' · '+pattern+' pattern':''}`;
+    m.note=`${stage?`AKI KDIGO stage ${stage} (Cr ${cr}, baseline ${bl})`:`Cr ${cr}`}${pattern?`, ${pattern} pattern by fractional excretion`:''}${S.sed.length?`; sediment: ${SED.filter(([k])=>sed(k)).map(([,l])=>lc1(l)).join(', ')}`:''}.`;
+  }else m.head='Creatinine normal';
+  return m;
+}
+
+/* ---------- liver ---------- */
+function mLiver(){
+  const ast=n('ast'),alt=n('alt'),alp=n('alp'),tb=n('tbili'),db=n('dbili'),ggt=n('ggt'),inr=n('inr'),alb=n('alb'),cr=n('cr'),na=n('na');
+  if([ast,alt,alp,tb].every(x=>x==null))return null;const m=mod('Liver');
+  const uA=n('ulnalt')||40,uP=n('ulnalp')||120,uS=40;
+  if(alt!=null)kp(m,'ALT',alt,alt>10*uA?'bad':alt>uA?'mid':'good');if(ast!=null)kp(m,'AST',ast,ast>10*uS?'bad':ast>uS?'mid':'good');if(alp!=null)kp(m,'ALP',alp,alp>uP?'mid':'good');if(tb!=null)kp(m,'T bili',tb,tb>3?'bad':tb>1.2?'mid':'good');
+  let pat='';
+  if(alt!=null&&alp!=null&&(alt>uA||alp>uP)){const R=(alt/uA)/(alp/uP);kp(m,'R factor',fx(R,1));pat=R>=5?'hepatocellular':R<=2?'cholestatic':'mixed';
+    st(m,'R factor',`(ALT ${alt}/${uA}) ÷ (ALP ${alp}/${uP}) = ${fx(R,1)}: ${pat} (≥5 hepatocellular, ≤2 cholestatic). ULNs ALT ${uA}, ALP ${uP}${n('ulnalt')||n('ulnalp')?'':' (defaults; change on the Liver step)'}.`)}
+  if(ast!=null&&alt!=null&&alt>0){const r=ast/alt;kp(m,'AST:ALT',fx(r,1));if(r>=2&&ast<500){st(m,'AST:ALT',`${fx(r,1)} (≥2 with AST <300–500): alcohol-associated pattern.`);if(pat!=='hepatocellular')dd(m,'Alcohol-associated hepatitis or liver disease','AST:ALT ≥2, AST rarely >300–400; jaundice and fever in alcoholic hepatitis',has('alcohol'))}}
+  const maxT=Math.max(ast||0,alt||0);
+  if(pat==='hepatocellular'||(pat===''&&maxT>uA)){
+    if(maxT>1000){st(m,'Magnitude',`Peak ${maxT} (>1000): a short list.`);dd(m,'Ischemic hepatitis (shock liver)','AST > ALT, LDH very high, falls fast',has('sepsis')||has('hf'));dd(m,'Acetaminophen','Send a level whatever the history; NAC early',true);dd(m,'Acute viral hepatitis (A, B, E; HSV, CMV)','',false);dd(m,'Autoimmune hepatitis','',false);dd(m,'Acute biliary obstruction (early, transient)','',false);dd(m,'Wilson disease','Young; low ALP:bili ratio, hemolysis',false);sendAll(m,'Acetaminophen level','Hepatitis A IgM, HBsAg, anti-HBc IgM, HCV RNA','Ultrasound with doppler')}
+    else{dd(m,'Alcohol-associated liver disease','AST:ALT ≥2, GGT high',has('alcohol')||(ast/alt>=2));dd(m,'MASLD (fatty liver)','',false);dd(m,'Viral hepatitis','',false);dd(m,'Drug-induced liver injury','Check every medication and supplement',false);dd(m,'Muscle source','AST > ALT without liver disease; check CK',false);sendAll(m,'Hepatitis panel','Acetaminophen level')}
+  }
+  if(pat==='cholestatic'||pat==='mixed'||(alp!=null&&alp>uP&&pat==='')){
+    if(ggt!=null){st(m,'GGT',`${ggt}: ${ggt>60?'high → ALP is from the liver.':'normal → ALP is from bone, or placenta in pregnancy.'}`);if(ggt<=60){dd(m,'Bone (Paget, metastases, fracture healing, growth)','',has('malig'));dd(m,'Pregnancy (placental ALP)','',has('pregnant'))}}else m.send.push('GGT (to confirm ALP is hepatic)');
+    if(ggt==null||ggt>60){dd(m,'Biliary obstruction (stone, stricture, malignancy)','Dilated ducts on ultrasound',has('malig'));dd(m,'Drug-induced cholestasis','Amoxicillin-clavulanate, TMP-SMX, estrogens',false);dd(m,'Infiltration (metastases, granulomas, amyloid)','Isolated ALP with normal bilirubin',has('malig'));dd(m,'PBC / PSC','AMA; MRCP',false);dd(m,'Sepsis-associated cholestasis','',has('sepsis'));m.send.push('RUQ ultrasound')}
+  }
+  if(tb!=null&&tb>1.2){
+    if(db!=null){const fr=db/tb;st(m,'Bilirubin fraction',`Direct ${db}/${tb} = ${fx(fr*100,0)}%: ${fr<.2?'mostly unconjugated → hemolysis, Gilbert, hematoma resorption.':'conjugated → liver or bile duct.'}`);if(fr<.2){dd(m,'Hemolysis','LDH, haptoglobin, retic, smear',n('ldh')>250||(n('hapto')!=null&&n('hapto')<25));dd(m,'Gilbert syndrome','Mild, fluctuating, rises with fasting or illness',!alt||alt<uA)}}
+    else m.send.push('Direct (conjugated) bilirubin');
+  }
+  if(alt!=null&&tb!=null&&alt>3*uA&&tb>2&&!(alp!=null&&alp>2*uP)){m.flag.push(`Hy’s law pattern (ALT >3× ULN, bilirubin >2, ALP not >2× ULN): if drug-induced, ~10% risk of death or transplant.`)}
+  if(inr!=null&&inr>=1.5&&(pat==='hepatocellular'||maxT>500)&&!has('cirrhosis')&&!has('warfarin')){m.flag.push(`INR ${inr} with hepatocellular injury${has('enceph')?' and encephalopathy: acute liver failure → transplant center now':': watch for encephalopathy (acute liver failure)'}.`);m.sev='bad'}
+  if(tb!=null&&inr!=null&&cr!=null&&(has('cirrhosis')||pat||has('alcohol'))){
+    const B=Math.max(1,tb),I=Math.max(1,inr),C=has('dialysis')?4:clamp(cr,1,4);let mi=.957*Math.log(C)+.378*Math.log(B)+1.12*Math.log(I)+.643;mi=Math.round(mi*10*10)/10;
+    let meld=mi;if(na!=null&&mi>11){const N=clamp(na,125,137);meld=mi+1.32*(137-N)-(.033*mi*(137-N))}
+    kp(m,na!=null?'MELD-Na':'MELD',Math.round(meld),meld>=30?'bad':meld>=20?'mid':'');
+    let s=`MELD${na!=null?'-Na':''} ${Math.round(meld)} (bilirubin, INR, creatinine${na!=null?', sodium':''}; floors of 1, creatinine capped at 4).`;
+    if(na!=null&&alb!=null&&S.sex){const C3=has('dialysis')?3:clamp(cr,1,3),N=clamp(na,125,137),A=clamp(alb,1.5,3.5);
+      const m3=1.33*(S.sex==='F'?1:0)+4.56*Math.log(B)+.82*(137-N)-.24*(137-N)*Math.log(B)+9.09*Math.log(I)+11.14*Math.log(C3)+1.85*(3.5-A)-1.83*(3.5-A)*Math.log(C3)+6;
+      kp(m,'MELD 3.0',Math.round(m3),m3>=30?'bad':m3>=20?'mid':'');s+=` MELD 3.0 ${Math.round(m3)} (adds sex and albumin; used for listing since 2023).`}
+    st(m,'Severity score',s,has('cirrhosis'))}
+  const pt=n('pt'),ptc=n('ptc')||12;
+  if(pt!=null&&tb!=null&&has('alcohol')){const df=4.6*(pt-ptc)+tb;kp(m,'Maddrey DF',fx(df,0),df>=32?'bad':'');st(m,'Maddrey discriminant function',`4.6 × (${pt} − ${ptc}) + ${tb} = ${fx(df,0)}${df>=32?': ≥32, severe alcohol-associated hepatitis — consider prednisolone if no contraindication (infection, GI bleed); Lille at day 7.':'.'}`,df>=32)}
+  if(alb!=null&&alb<3.5&&(has('cirrhosis')||inr>1.5))st(m,'Synthetic function',`Albumin ${alb}${inr!=null?`, INR ${inr}`:''}: impaired synthetic function.`);
+  if(!m.sev||m.sev==='ok')m.sev=maxT>1000||(tb!=null&&tb>5)?'bad':pat||tb>1.2?'mid':'ok';
+  m.head=pat?`${pat[0].toUpperCase()+pat.slice(1)} pattern${maxT>1000?' · transaminases >1000':''}`:tb>1.2?'Isolated hyperbilirubinemia':'Liver tests unremarkable';
+  m.note=pat||tb>1.2?`Liver: ${lc1(m.head)} (${[ast!=null?`AST ${ast}`:'',alt!=null?`ALT ${alt}`:'',alp!=null?`ALP ${alp}`:'',tb!=null?`T bili ${tb}`:'',inr!=null?`INR ${inr}`:''].filter(Boolean).join(', ')}).`:'';
+  return m;
+}
+
+/* ---------- anemia ---------- */
+function mAnemia(){
+  const hb=n('hgb');if(hb==null)return null;const m=mod('Anemia');const mcv=n('mcv'),rbc=n('rbc'),rdw=n('rdw'),ret=n('retic'),fer=n('ferritin'),fe=n('iron'),tibc=n('tibc'),b12=n('b12'),fol=n('folate'),cr=n('cr');
+  let hct=n('hct');const low=S.sex==='M'?13.5:12;
+  kp(m,'Hgb',hb,hb<7?'bad':hb<low?'mid':'good');
+  if(hb>=low){m.head=`Hemoglobin ${hb}: not anemic${S.sex?'':' (assuming ≥12)'}`;if(hb>16.5)m.head=`Hemoglobin ${hb}: high (dehydration, hypoxia, polycythemia)`;return m}
+  m.sev=hb<7||has('bleed')?'bad':'mid';
+  if(has('bleed'))m.flag.push('Active bleeding: transfuse to the patient, not the number; numbers lag in acute hemorrhage.');
+  if(hb<7)m.flag.push(`Hgb ${hb} (<7): transfusion threshold for most inpatients (<8 with cardiac disease or symptoms).`);
+  let size='';
+  if(mcv!=null){size=mcv<80?'micro':mcv>100?'macro':'normo';kp(m,'MCV',mcv,size==='normo'?'':'mid');st(m,'Size',`MCV ${mcv}: ${size==='micro'?'microcytic (<80)':size==='macro'?'macrocytic (>100)':'normocytic (80–100)'}.`)}
+  else m.send.push('MCV (CBC with indices)');
+  let tsat=null;if(fe!=null&&tibc!=null){tsat=fe/tibc*100;kp(m,'TSAT',fx(tsat,0)+'%',tsat<20?'mid':'')}
+  const infl=has('ckd')||has('sepsis')||has('malig')||has('cirrhosis');
+  const idaFer=fer!=null&&(fer<30||(infl&&fer<100&&tsat!=null&&tsat<20));
+  if(size==='micro'){
+    if(fer!=null)st(m,'Ferritin',`${fer}: ${fer<30?'<30, iron deficiency.':infl&&fer<100?`<100 with inflammation${tsat!=null?` and TSAT ${fx(tsat,0)}%`:''}: iron deficiency likely.`:'not low: think inflammation, thalassemia, sideroblastic.'}`);else m.send.push('Ferritin, iron, TIBC');
+    if(rbc!=null){const mz=mcv/rbc;kp(m,'Mentzer',fx(mz,1));st(m,'Mentzer index',`MCV ${mcv} / RBC ${rbc} = ${fx(mz,1)}: ${mz<13?'<13 favors thalassemia trait':'>13 favors iron deficiency'}.`)}
+    dd(m,'Iron deficiency','Low ferritin, high RDW; find the source (GI, menstrual)',idaFer||(rdw!=null&&rdw>15&&fer==null));
+    dd(m,'Thalassemia trait','Mentzer <13, normal RDW, near-normal Hgb; Hb electrophoresis',rbc!=null&&mcv/rbc<13&&!idaFer);
+    dd(m,'Anemia of inflammation','Ferritin normal or high, low TSAT',infl&&fer!=null&&fer>=100);
+    dd(m,'Sideroblastic (alcohol, lead, copper deficiency)','Ringed sideroblasts',has('alcohol'));
+    if(idaFer&&S.sex==='M'||idaFer&&n('age')>=50)m.flag.push('Iron deficiency in a man or postmenopausal woman: GI evaluation (endoscopy and colonoscopy).');
+  }
+  if(size==='normo'||size===''){
+    if(ret!=null){hct=hct??hb*3;const corr=ret*hct/45;const mf=hct>=40?1:hct>=30?1.5:hct>=20?2:2.5;const rpi=corr/mf;kp(m,'RPI',fx(rpi,1),rpi>=2?'good':'mid');
+      st(m,'Reticulocyte production index',`${ret}% × (${fx(hct,0)}/45) = ${fx(corr,2)}%; ÷ maturation ${mf} = ${fx(rpi,1)}: ${rpi>=2?'≥2, marrow is responding → blood loss or hemolysis.':'<2, hypoproliferative → the marrow isn’t keeping up.'}${n('hct')==null?' (Hct estimated as Hgb × 3.)':''}`);
+      if(rpi>=2){dd(m,'Hemolysis','LDH, haptoglobin, indirect bilirubin, smear',n('ldh')>250||(n('hapto')!=null&&n('hapto')<25));dd(m,'Acute blood loss','',has('bleed'))}
+      else{if(n('ldh')>250&&n('hapto')!=null&&n('hapto')<25)dd(m,'Hemolysis with a marrow that hasn’t caught up (or a second problem)','Hemolysis labs are positive',true);dd(m,'Anemia of CKD','eGFR <30–45, normal iron studies',has('ckd')||has('dialysis')||(cr!=null&&cr>2));dd(m,'Anemia of inflammation','',infl);dd(m,'Early or mixed iron deficiency','',idaFer);dd(m,'Marrow problem (MDS, infiltration, aplasia)','Other cell lines low, abnormal smear',(n('plt')!=null&&n('plt')<100)||(n('wbc')!=null&&n('wbc')<3)||S.smear.includes('blasts')||S.smear.includes('teardrop'));dd(m,'Endocrine (hypothyroid, adrenal)','',false)}
+    }else m.send.push('Reticulocyte count');
+  }
+  if(size==='macro'){
+    if(b12!=null)st(m,'B12',`${b12}: ${b12<200?'<200, deficient.':b12<300?'200–300, borderline → methylmalonic acid.':'adequate.'}`,b12<300);else m.send.push('B12, folate');
+    if(b12!=null&&b12>=200&&b12<300)m.send.push('Methylmalonic acid');
+    dd(m,'B12 deficiency','Hypersegmented neutrophils, neuro findings; high MMA',(b12!=null&&b12<200)||S.smear.includes('hyperseg'));dd(m,'Folate deficiency','Normal MMA, high homocysteine',fol!=null&&fol<4);
+    dd(m,'Alcohol','Usually MCV <110',has('alcohol'));dd(m,'Liver disease','Target cells',has('cirrhosis')||S.smear.includes('target'));dd(m,'Hypothyroidism','',false);dd(m,'Drugs (methotrexate, hydroxyurea, AZT, chemotherapy)','',has('malig'));dd(m,'MDS','Older; other cytopenias',(n('plt')!=null&&n('plt')<100));dd(m,'Reticulocytosis','',ret!=null&&ret>3);
+    if(mcv>115)m.pearl.push('MCV >115 is usually megaloblastic (B12 or folate) or drug-related.');
+  }
+  m.head=`${hb<7?'Severe':hb<10?'Moderate':'Mild'} ${size==='micro'?'microcytic':size==='macro'?'macrocytic':size==='normo'?'normocytic':''} anemia`.replace('  ',' ');
+  const top=m.dd.filter(d=>d.fit).map(d=>lc1(d.n.split(' (')[0]));
+  m.note=`Anemia, ${lc1(m.head).replace(' anemia','')} (Hgb ${hb}${mcv!=null?`, MCV ${mcv}`:''}${fer!=null?`, ferritin ${fer}`:''}${ret!=null?`, retic ${ret}%`:''})${top.length?`; favors ${top.slice(0,2).join(' or ')}`:''}.`;
+  return m;
+}
+
+/* ---------- hemolysis and smear ---------- */
+function mHemolysis(){
+  const ldh=n('ldh'),hap=n('hapto'),plt=n('plt'),tb=n('tbili'),db=n('dbili');if(ldh==null&&hap==null&&!S.smear.length&&!S.dat)return null;const m=mod('Hemolysis');
+  if(ldh!=null)kp(m,'LDH',ldh,ldh>250?'mid':'');if(hap!=null)kp(m,'Haptoglobin',hap,hap<25?'mid':'');
+  const sm=x=>S.smear.includes(x);
+  const hemo=(ldh!=null&&ldh>250)&&(hap!=null&&hap<25);
+  st(m,'Hemolysis labs',`${ldh!=null?`LDH ${ldh}${ldh>250?' (high)':''}`:'LDH —'}, ${hap!=null?`haptoglobin ${hap}${hap<25?' (low)':''}`:'haptoglobin —'}${tb!=null&&db!=null?`, indirect bilirubin ${fx(tb-db)}`:''}: ${hemo?'hemolysis.':ldh==null||hap==null?'incomplete.':'not convincing for hemolysis.'}`,hemo);
+  if(ldh==null||hap==null)sendAll(m,'LDH, haptoglobin, indirect bilirubin, smear');
+  if(S.smear.length)st(m,'Smear',SMEAR.filter(([k])=>sm(k)).map(([,l])=>l).join(', ')+'.');
+  if(hemo||sm('schisto')||S.dat){
+    if(sm('schisto')){const tl=plt!=null&&plt<150;st(m,'Schistocytes',`Fragmented cells${tl?` with platelets ${plt}k`:''}: microangiopathic hemolysis (MAHA)${tl?' + thrombocytopenia = TMA until proven otherwise':''}.`);
+      dd(m,'TTP','Send ADAMTS13 before plasma exchange; PLASMIC score; hematology now',tl&&!(n('inr')>1.5));dd(m,'HUS (STEC or complement-mediated)','AKI, diarrhea',tl&&(has('diarrhea')||n('cr')>2));dd(m,'DIC','Prolonged PT/PTT, low fibrinogen',n('inr')>1.5||(n('fib')!=null&&n('fib')<150)||has('sepsis'));dd(m,'HELLP','Pregnant or postpartum',has('pregnant'));dd(m,'Malignant hypertension, mechanical valve','',false);
+      if(tl)m.flag.push('MAHA with thrombocytopenia: treat as TTP until ADAMTS13 is back if PT/PTT are normal — hematology for plasma exchange today. Avoid platelet transfusion unless bleeding.')}
+    if(S.dat==='pos'){st(m,'DAT','Positive: immune-mediated.');dd(m,'Warm autoimmune hemolytic anemia','IgG; spherocytes; lymphoma, CLL, lupus, drugs',sm('sphero'));dd(m,'Cold agglutinin disease','C3 only; mycoplasma, EBV, lymphoproliferative',false);dd(m,'Delayed hemolytic transfusion reaction','3–14 days after transfusion',has('transf'));dd(m,'Drug-induced immune hemolysis','Ceftriaxone, piperacillin',false)}
+    else if(S.dat==='neg'&&!sm('schisto')){st(m,'DAT','Negative: non-immune.');dd(m,'G6PD deficiency','Bite/blister cells after oxidant drug or infection',sm('bite'));dd(m,'Hereditary spherocytosis','Spherocytes, family history, high MCHC',sm('sphero'));dd(m,'PNH','Flow cytometry; thrombosis',has('thromb'));dd(m,'Infection (malaria, babesia, clostridial sepsis)','',has('sepsis'));dd(m,'Liver disease (spur cells), Wilson','',has('cirrhosis'))}
+    else if(!S.dat&&hemo)m.send.push('Direct antiglobulin test (Coombs)');
+    m.sev=sm('schisto')&&plt<150?'bad':'mid';
+  }
+  if(sm('blasts')){m.flag.push('Blasts on smear: hematology today (acute leukemia); check for DIC and tumor lysis.');m.sev='bad'}
+  if(sm('teardrop'))m.pearl.push('Teardrop cells: marrow infiltration or myelofibrosis.');
+  m.head=sm('schisto')?(plt<150?'Microangiopathic hemolysis with low platelets (TMA)':'Microangiopathic hemolysis'):S.dat==='pos'?'Immune hemolysis':hemo?'Hemolysis':'Hemolysis not shown';
+  m.note=hemo||sm('schisto')||S.dat==='pos'?`${m.head} (${[ldh!=null?`LDH ${ldh}`:'',hap!=null?`haptoglobin ${hap}`:'',S.dat?`DAT ${S.dat==='pos'?'positive':'negative'}`:'',S.smear.length?`smear: ${SMEAR.filter(([k])=>sm(k)).map(([,l])=>lc1(l)).join(', ')}`:''].filter(Boolean).join(', ')}).`:'';
+  return m;
+}
+
+/* ---------- platelets ---------- */
+function mPlt(){
+  const plt=n('plt');if(plt==null)return null;const m=mod('Platelets');kp(m,'Platelets',plt+'k',plt<20?'bad':plt<150?'mid':plt>450?'mid':'good');
+  if(plt>=150&&plt<=450){m.head='Platelets normal';return m}
+  if(plt>450){m.sev='mid';m.head='Thrombocytosis';dd(m,'Reactive (iron deficiency, infection, inflammation, post-splenectomy, bleeding)','Most common',has('sepsis')||has('bleed')||has('malig'));dd(m,'Essential thrombocythemia or other MPN','Persistent >450 without a cause; JAK2',plt>1000);if(plt>1000)m.flag.push('Platelets >1000k: risk of acquired von Willebrand (bleeding) and thrombosis; hematology.');m.note=`Thrombocytosis (${plt}k).`;return m}
+  m.sev=plt<20?'bad':'mid';
+  if(S.smear.includes('clumps'))m.flag.push('Platelet clumps: EDTA pseudothrombocytopenia — repeat in a citrate tube.');
+  st(m,'Risk',plt<10?'<10k: spontaneous bleeding risk; prophylactic transfusion threshold.':plt<20?'<20k: transfuse before CVC placement; bleeding risk.':plt<50?'<50k: transfuse for most procedures or active bleeding (≥100k for neurosurgery).':'50–150k: rarely bleeds by itself.');
+  dd(m,'Heparin-induced thrombocytopenia','>50% fall 5–10 days after heparin; 4Ts score; stop heparin if intermediate/high',has('heparin'));
+  dd(m,'Sepsis / DIC','',has('sepsis')||n('inr')>1.5);dd(m,'Liver disease, splenic sequestration, alcohol','',has('cirrhosis')||has('alcohol'));dd(m,'TTP / HUS','Schistocytes, hemolysis',S.smear.includes('schisto'));dd(m,'HELLP or gestational thrombocytopenia','',has('pregnant'));
+  dd(m,'Drug-induced (vancomycin, linezolid, β-lactams, TMP-SMX, valproate)','',false);dd(m,'Immune thrombocytopenia','Isolated, large platelets; diagnosis of exclusion',false);dd(m,'Marrow failure or infiltration','Other cell lines low',S.smear.includes('blasts')||(n('wbc')!=null&&n('wbc')<3)||(n('hgb')!=null&&n('hgb')<8));
+  dd(m,'Dilution (massive transfusion)','',has('transf'));
+  m.head=`Thrombocytopenia ${plt}k`;m.note=`Thrombocytopenia (${plt}k)${has('heparin')?'; on heparin, calculate 4Ts':''}.`;
+  return m;
+}
+
+/* ---------- coagulation ---------- */
+function mCoag(){
+  const inr=n('inr'),ptt=n('ptt'),fib=n('fib'),plt=n('plt'),pt=n('pt'),ptc=n('ptc')||12,wt=n('wt');if(inr==null&&ptt==null&&fib==null)return null;const m=mod('Coagulation');
+  const uPTT=n('ulnptt')||35;
+  if(inr!=null)kp(m,'INR',inr,inr>3?'bad':inr>1.2?'mid':'good');if(ptt!=null)kp(m,'PTT',ptt,ptt>2*uPTT?'bad':ptt>uPTT?'mid':'good');if(fib!=null)kp(m,'Fibrinogen',fib,fib<100?'bad':fib<150?'mid':'good');
+  const pI=inr!=null&&inr>1.2,pP=ptt!=null&&ptt>uPTT;
+  if(pI&&!pP&&ptt!=null){m.head='Isolated prolonged PT/INR';st(m,'Pattern','PT prolonged, PTT normal: extrinsic pathway (factor VII) — the first to fall.');dd(m,'Warfarin','',has('warfarin'));dd(m,'Vitamin K deficiency','Poor intake, antibiotics, malabsorption',has('malnut')||has('alcohol'));dd(m,'Early liver disease','',has('cirrhosis'));dd(m,'DOAC (rivaroxaban, apixaban less so)','',has('doac'));dd(m,'Factor VII deficiency','',false)}
+  else if(pP&&!pI&&inr!=null){m.head='Isolated prolonged PTT';st(m,'Pattern','PTT prolonged, PT normal: intrinsic pathway (VIII, IX, XI, XII) or an inhibitor.');dd(m,'Heparin','Or sample drawn from a heparinized line',has('heparin'));dd(m,'Lupus anticoagulant','Clots, doesn’t bleed; mixing study doesn’t correct',has('thromb'));dd(m,'Factor VIII, IX, XI deficiency or von Willebrand','Bleeding history',has('bleed'));dd(m,'Acquired factor VIII inhibitor','Older or postpartum, new bleeding; mixing doesn’t correct',has('bleed')||has('pregnant'));dd(m,'Dabigatran','',has('doac'));m.send.push('Mixing study (corrects → factor deficiency; doesn’t → inhibitor)')}
+  else if(pI&&pP){m.head='Prolonged PT and PTT';st(m,'Pattern','Both prolonged: common pathway, multiple factors, or consumption.');dd(m,'DIC','Low platelets and fibrinogen, high D-dimer',has('sepsis')||has('malig')||has('pregnant')||(plt!=null&&plt<100));dd(m,'Liver disease','',has('cirrhosis'));dd(m,'Supratherapeutic warfarin or severe vitamin K deficiency','',has('warfarin'));dd(m,'Dilution (massive transfusion)','',has('transf'));dd(m,'DOAC or heparin at high levels','',has('doac')||has('heparin'));dd(m,'Factor X, V, II or fibrinogen deficiency','',false)}
+  else if(pI||pP){m.head=pI?'Prolonged PT/INR':'Prolonged PTT';m.send.push(pI?'PTT':'PT/INR')}
+  else m.head='PT and PTT normal';
+  if(fib!=null&&fib<150)m.flag.push(`Fibrinogen ${fib}: ${fib<100?'critically low — ':''}cryoprecipitate (10 units) or fibrinogen concentrate if bleeding; keep >150 (>200 in obstetric hemorrhage).`);
+  // ISTH DIC
+  if(plt!=null&&fib!=null&&S.dd&&pt!=null){const p1=plt>100?0:plt>=50?1:2,p2={none:0,mod:2,strong:3}[S.dd],pp=pt-ptc,p3=pp<3?0:pp<=6?1:2,p4=fib<100?1:0,sc=p1+p2+p3+p4;kp(m,'ISTH DIC',sc,sc>=5?'bad':'');
+    st(m,'ISTH overt DIC score',`Platelets ${p1} + D-dimer ${p2} + PT prolongation (${fx(pp)} s) ${p3} + fibrinogen ${p4} = ${sc}: ${sc>=5?'≥5, compatible with overt DIC; repeat daily, treat the cause.':'<5, not overt DIC; repeat in 1–2 days if suspected.'}`,sc>=5);if(sc>=5)m.sev='bad'}
+  else if(pI&&pP&&(has('sepsis')||has('malig')))m.send.push('Fibrinogen, D-dimer, PT in seconds (ISTH DIC score)');
+  if(has('warfarin')&&inr!=null&&inr>=2){const u=inr>6?50:inr>=4?35:25,mx=inr>6?5000:inr>=4?3500:2500;
+    m.pearl.push(`Warfarin reversal for major bleeding: vitamin K 10 mg IV plus 4-factor PCC ${u} units/kg${wt?` = ${Math.min(mx,Math.round(u*wt))} units`:''} (max ${mx}) for INR ${inr}. No bleeding: INR 4.5–10 → hold, ± oral vitamin K 2.5 mg; >10 → oral vitamin K 2.5–5 mg.`)}
+  if(has('doac')&&has('bleed'))m.pearl.push('DOAC with major bleeding: dabigatran → idarucizumab 5 g; Xa inhibitors → andexanet alfa or 4F-PCC 50 units/kg per local protocol.');
+  if(has('heparin')&&has('bleed'))m.pearl.push('Unfractionated heparin with bleeding: protamine 1 mg per 100 units given in the last 2–3 h (max 50 mg).');
+  if(!m.sev||m.sev==='ok')m.sev=(inr>3||(ptt!=null&&ptt>2*uPTT)||(fib!=null&&fib<100))?'bad':(pI||pP||(fib!=null&&fib<150))?'mid':'ok';
+  m.note=pI||pP||(fib!=null&&fib<150)?`Coagulation: ${lc1(m.head)} (${[inr!=null?`INR ${inr}`:'',ptt!=null?`PTT ${ptt}`:'',fib!=null?`fibrinogen ${fib}`:''].filter(Boolean).join(', ')}).`:'';
+  return m;
+}
+
+/* ---------- thyroid ---------- */
+function mThy(){
+  const tsh=n('tsh'),t4=n('ft4'),t3=n('t3');if(tsh==null)return null;const m=mod('Thyroid');kp(m,'TSH',tsh,tsh<.1||tsh>10?'bad':tsh<.4||tsh>4.5?'mid':'good');if(t4!=null)kp(m,'Free T4',t4,t4<.8||t4>1.8?'mid':'good');
+  const hi=tsh>4.5,lo=tsh<.4,T=t4==null?null:t4>1.8?'hi':t4<.8?'lo':'nl';
+  if(T==null&&(hi||lo)){m.send.push('Free T4');m.head=hi?'High TSH':'Low TSH';m.sev='mid'}
+  else if(hi&&T==='lo'){m.head='Primary hypothyroidism';m.sev='mid';dd(m,'Hashimoto thyroiditis','TPO antibodies',false);dd(m,'Amiodarone or lithium','',has('amio')||has('lithium'));dd(m,'After ablation or thyroidectomy','',false);if(has('enceph'))m.flag.push('Altered with low T4: consider myxedema coma — hydrocortisone before IV levothyroxine.')}
+  else if(hi&&T==='nl'){m.head='Subclinical hypothyroidism';m.sev='ok';st(m,'Note','Recheck in 6–12 weeks; TSH rises transiently during recovery from illness.')}
+  else if(lo&&T==='hi'){m.head='Hyperthyroidism';m.sev='mid';dd(m,'Graves disease','TRAb, diffuse uptake',false);dd(m,'Toxic nodular goiter','',false);dd(m,'Thyroiditis (painless, subacute, postpartum, amiodarone)','Low uptake',has('pregnant')||has('amio'));if(has('enceph')||has('sepsis'))m.flag.push('Hyperthyroid with altered mental status or a precipitant: Burch–Wartofsky score for thyroid storm.');sendAll(m,'Total or free T3','TSH receptor antibody')}
+  else if(lo&&T==='nl'){m.head=t3!=null&&t3>200?'T3 toxicosis':'Subclinical hyperthyroidism';m.sev='ok';if(t3==null)m.send.push('Total T3');dd(m,'Non-thyroidal illness or steroids/dopamine','',has('sepsis'))}
+  else if(!hi&&T==='lo'){m.head='Low T4 without high TSH';m.sev='mid';dd(m,'Non-thyroidal illness (sick euthyroid)','Don’t treat in the acute illness',has('sepsis'));dd(m,'Central hypothyroidism (pituitary)','Check other pituitary axes, AM cortisol',false)}
+  else if(!lo&&T==='hi'){m.head='High T4 without low TSH';m.sev='mid';dd(m,'Assay interference (biotin, heterophile antibodies)','',has('biotin'));dd(m,'Amiodarone, heparin (free T4 artifact)','',has('amio')||has('heparin'));dd(m,'TSH-secreting adenoma, thyroid hormone resistance','Rare',false)}
+  else m.head='Thyroid tests normal';
+  if(has('biotin'))m.pearl.push('Biotin interferes with many immunoassays (false-low TSH, false-high T4); hold it 2 days and repeat.');
+  m.note=m.head!=='Thyroid tests normal'?`Thyroid: ${lc1(m.head)} (TSH ${tsh}${t4!=null?`, free T4 ${t4}`:''}).`:'';
+  return m;
+}
+
+const MODS=[mNa,mK,mCa,mGap,mKidney,mLiver,mAnemia,mHemolysis,mPlt,mCoag,mThy];
+function analyze(){return MODS.map(f=>f()).filter(Boolean)}
+
+/* ---------- UI ---------- */
+const STEPS=[['pt','Patient','Pt'],['chem','Chemistry','Chem'],['liver','Liver','Liver'],['heme','Heme & coags','Heme'],['urine','Urine & thyroid','Urine'],['read','Read','Read']];
+function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l,s],i)=>`<button class="stepbtn" type="button" data-step="${k}"${S.step===k?' aria-current="step"':''}><span class="n">${i+1}</span><span class="t"><span class="lg">${l}</span><span class="sh">${s}</span></span></button>`).join('')}
+const inp=(k,l,ph='',cls='')=>`<label class="in ${cls}"><span>${l}</span><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(S.v[k]??'')}" placeholder="${ph}"></label>`;
+const nav=(p,nx)=>`<div class="pfoot">${p?`<button class="btn" type="button" data-step="${p}">← Back</button>`:'<span></span>'}<button class="btn primary" type="button" data-step="${nx}">${nx==='read'?'Read →':'Next →'}</button></div>`;
+const ph=(i,t,c)=>`<div class="ph"><span class="eb">Step ${i}</span><h2>${t}</h2><p class="cue">${c}</p></div>`;
+const chipset=(list,key)=>`<div class="chips">${list.map(([k,l])=>`<button class="chip" type="button" data-${key}="${k}" aria-pressed="${(key==='cx'?S.f:S[key]).includes(k)}">${l}</button>`).join('')}</div>`;
+const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-seg="${key}" data-val="${v}" aria-pressed="${S[key]===v}">${l}</button>`).join('')}</div>`;
+const PANES={
+ pt:()=>ph(1,'Patient and context','Optional, but it’s what turns a list of causes into the ones that fit.')+
+  `<div class="sec"><h3>Patient</h3><div class="row">${inp('age','Age')}${inp('wt','Weight (kg)')}</div><div class="row" style="gap:16px"><div><div class="flab">Sex</div>${seg('sex',[['M','Male'],['F','Female']])}</div><div><div class="flab">Volume status</div>${seg('vol',[['hypo','Hypovolemic'],['eu','Euvolemic'],['hyper','Hypervolemic']])}</div></div></div>
+  <div class="sec"><h3>Context</h3>${chipset(CX,'cx')}</div>`+nav(null,'chem'),
+ chem:()=>ph(2,'Chemistry','US units (mEq/L, mg/dL). Leave blank what you don’t have.')+
+  `<div class="sec"><h3>BMP</h3><div class="row">${inp('na','Na')}${inp('k','K')}${inp('cl','Cl')}${inp('hco3','HCO3')}${inp('bun','BUN')}${inp('cr','Creatinine')}${inp('glu','Glucose')}</div></div>
+  <div class="sec"><h3>More</h3><div class="row">${inp('bcr','Baseline Cr')}${inp('ca','Calcium')}${inp('ica','Ionized Ca (mmol/L)')}${inp('alb','Albumin (g/dL)')}${inp('mg','Magnesium')}${inp('phos','Phosphorus')}${inp('sosm','Serum osm')}${inp('pth','PTH (pg/mL)')}</div></div>`+nav('pt','liver'),
+ liver:()=>ph(3,'Liver','Transaminases, ALP and bilirubin; INR and albumin for function.')+
+  `<div class="sec"><h3>Liver panel</h3><div class="row">${inp('ast','AST')}${inp('alt','ALT')}${inp('alp','ALP')}${inp('ggt','GGT')}${inp('tbili','Total bili')}${inp('dbili','Direct bili')}${inp('alb','Albumin')}${inp('inr','INR')}</div></div>
+  <div class="sec"><h3>Reference limits</h3><div class="row">${inp('ulnalt','ALT ULN','40','xs')}${inp('ulnalp','ALP ULN','120','xs')}</div><p class="fine">Change these to your lab’s limits; the R factor uses them.</p></div>`+nav('chem','heme'),
+ heme:()=>ph(4,'Heme and coagulation','CBC with indices, iron studies, hemolysis labs, smear and coags.')+
+  `<div class="sec"><h3>CBC</h3><div class="row">${inp('hgb','Hgb')}${inp('hct','Hct')}${inp('mcv','MCV')}${inp('rbc','RBC (M/µL)')}${inp('rdw','RDW')}${inp('wbc','WBC (k)')}${inp('plt','Platelets (k)')}${inp('retic','Retic %')}</div></div>
+  <div class="sec"><h3>Iron, B12, folate</h3><div class="row">${inp('ferritin','Ferritin')}${inp('iron','Iron')}${inp('tibc','TIBC')}${inp('b12','B12')}${inp('folate','Folate')}</div></div>
+  <div class="sec"><h3>Hemolysis</h3><div class="row">${inp('ldh','LDH')}${inp('hapto','Haptoglobin')}</div><div><div class="flab">DAT (Coombs)</div>${seg('dat',[['pos','Positive'],['neg','Negative']])}</div><div class="flab">Smear</div>${chipset(SMEAR,'smear')}</div>
+  <div class="sec"><h3>Coagulation</h3><div class="row">${inp('inr','INR')}${inp('pt','PT (s)')}${inp('ptc','PT control (s)','12')}${inp('ptt','PTT (s)')}${inp('ulnptt','PTT ULN','35','xs')}${inp('fib','Fibrinogen')}</div><div><div class="flab">D-dimer / fibrin markers</div>${seg('dd',[['none','Normal'],['mod','Moderately up'],['strong','Strongly up']])}</div></div>`+nav('liver','urine'),
+ urine:()=>ph(5,'Urine and thyroid','Spot urine studies for sodium, potassium and the kidney; thyroid function.')+
+  `<div class="sec"><h3>Spot urine</h3><div class="row">${inp('una','Urine Na')}${inp('uk','Urine K')}${inp('ucr','Urine Cr (mg/dL)')}${inp('uosm','Urine osm')}${inp('uurea','Urine urea N')}</div></div>
+  <div class="sec"><h3>Sediment</h3>${chipset(SED,'sed')}</div>
+  <div class="sec"><h3>Thyroid</h3><div class="row">${inp('tsh','TSH')}${inp('ft4','Free T4 (ng/dL)')}${inp('t3','Total T3 (ng/dL)')}</div></div>`+nav('heme','read'),
+ read:()=>{const A=analyze();if(!A.length)return ph(6,'Read','')+`<div class="empty">Enter some labs first.</div>`;
+  return ph(6,'Read','Each panel with its arithmetic, then the causes; the ones your context fits are marked.')+A.map(m=>`<div class="sec" id="m-${m.t.replace(/\W/g,'')}"><div class="modh"><h3>${esc(m.t)}</h3><span class="tag ${m.sev}">${m.sev==='bad'?'Act':m.sev==='mid'?'Abnormal':'OK'}</span></div>
+   <div class="head">${esc(m.head)}</div>
+   ${m.kp.length?`<div class="calc">${m.kp.map(([l,v,c])=>`<div class="kpi ${c}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
+   ${m.flag.map(f=>`<div class="warnbox">${esc(f)}</div>`).join('')}
+   ${m.st.map(s=>`<div class="step${s.hit?' hit':''}"><h4>${esc(s.h)}</h4><p>${esc(s.p)}</p></div>`).join('')}
+   ${m.dd.length?`<h4 style="margin:4px 0 0">Causes</h4><ul class="ddl">${[...m.dd].sort((a,b)=>b.fit-a.fit).map(d=>`<li class="${d.fit?'fit':''}">${esc(d.n)}${d.w?`<small>${esc(d.w)}</small>`:''}</li>`).join('')}</ul>`:''}
+   ${m.pearl.map(p=>`<p class="note-box">${esc(p)}${/Buffer/.test(p)?` <a class="lnk" href="../buffer/">Open Buffer →</a>`:''}</p>`).join('')}
+   ${m.send.length?`<p class="fine"><b>Send:</b> ${esc([...new Set(m.send)].join(' · '))}</p>`:''}</div>`).join('')+
+   `<div class="sec"><h3>Sources</h3>${SRC.map(s=>`<div class="cite">${esc(s)}</div>`).join('')}</div>`}
+};
+const SRC=['Spasovski et al., European clinical practice guideline on hyponatraemia, Eur J Endocrinol 2014','Verbalis et al., Hyponatremia expert panel recommendations, Am J Med 2013','Adrogué and Madias, Hypernatremia, N Engl J Med 2000','KDIGO Clinical Practice Guideline for Acute Kidney Injury (2012)','Inker et al., CKD-EPI 2021 race-free equation, N Engl J Med 2021','Kwo et al., ACG Clinical Guideline: Evaluation of abnormal liver chemistries, Am J Gastroenterol 2017','Kim et al., MELD 3.0, Gastroenterology 2021','UK Kidney Association: Treatment of acute hyperkalaemia in adults (2020)','Walker and Shane, Hypercalcemia: a review, JAMA 2022','Taylor et al., ISTH overt DIC scoring system, Thromb Haemost 2001','Ross et al., ATA Guidelines for hyperthyroidism, Thyroid 2016','Tintinalli’s Emergency Medicine, 9th ed.'];
+
+function noteText(A){const lines=A.map(m=>m.note).filter(Boolean);const send=[...new Set(A.flatMap(m=>m.send))];
+  return (lines.length?'Lab interpretation:\n'+lines.map(l=>'- '+l).join('\n'):'Lab interpretation: no abnormal patterns in the values entered.')+(send.length?`\nPlan: send ${send.map(lc1).join('; ')}.`:'')}
+function renderOut(){
+  const A=analyze();let h='<h3>Patterns</h3>';
+  if(!A.length){h+='<div class="empty">Enter labs on any step; the read builds as you type.</div>';$('out').innerHTML=h;$('mbarmid').textContent='No labs yet';return}
+  const ord={bad:0,mid:1,ok:2};const sorted=[...A].sort((a,b)=>ord[a.sev]-ord[b.sev]);
+  h+=sorted.map(m=>`<div class="rec ${m.sev}" data-goto="m-${m.t.replace(/\W/g,'')}"><div class="h"><span class="pri">${esc(m.t)}</span><b>${esc(m.head)}</b></div>${m.flag.length?`<p>${esc(m.flag[0])}</p>`:''}</div>`).join('');
+  const fits=A.flatMap(m=>m.dd.filter(d=>d.fit).map(d=>d.n));if(fits.length)h+=`<h3>Fits your context</h3><ul class="list">${[...new Set(fits)].slice(0,10).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+  const send=[...new Set(A.flatMap(m=>m.send))];if(send.length)h+=`<h3>Send next</h3><ul class="list">${send.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  h+=`<button class="btn" data-step="read" type="button">See the worked read</button><h3>Note</h3><pre class="dict">${esc(noteText(A))}</pre><button class="btn primary" id="copy" type="button">Copy</button>`;
+  h+=`<p class="fine">Cutoffs are common adult reference values in US units; your lab’s ranges win. Patterns suggest; they don’t diagnose.</p>`;
+  $('out').innerHTML=h;
+  const bad=sorted.filter(m=>m.sev!=='ok');$('mbarmid').innerHTML=bad.length?`<b>${esc(bad[0].head)}</b>${bad.length>1?` + ${bad.length-1}`:''}`:'No abnormal patterns';
+}
+function renderPane(){$('pane').innerHTML=PANES[S.step]()}
+function render(keep){const y=window.scrollY;renderSteps();renderPane();renderOut();if(keep)window.scrollTo(0,y)}
+const tog=(arr,k)=>arr.includes(k)?arr.filter(x=>x!==k):[...arr,k];
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-goto]');if(g){S.step='read';render();const el=$(g.dataset.goto);if(el)el.scrollIntoView({block:'start'});return}
+  const stp=e.target.closest('[data-step]');if(stp){S.step=stp.dataset.step;render();window.scrollTo(0,0);return}
+  const c=e.target.closest('[data-cx]');if(c){S.f=tog(S.f,c.dataset.cx);render(true);return}
+  const sd=e.target.closest('[data-sed]');if(sd){S.sed=tog(S.sed,sd.dataset.sed);render(true);return}
+  const sm=e.target.closest('[data-smear]');if(sm){S.smear=tog(S.smear,sm.dataset.smear);render(true);return}
+  const sg=e.target.closest('[data-seg]');if(sg){const k=sg.dataset.seg,v=sg.dataset.val;S[k]=S[k]===v?null:v;render(true);return}
+  if(e.target.closest('#copy')){copy(noteText(analyze()));return}
+  if(e.target.closest('#seeRecs')){$('out').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('#reset')){const b=$('reset');if(b.dataset.armed){S=blank();render();window.scrollTo(0,0)}else{b.dataset.armed='1';b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.armed;b.textContent='New labs'},2500)}return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;S.v[t.dataset.k]=t.value;renderOut()});
+async function copy(t){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+  const el=document.createElement('div');el.className='toast';el.textContent=ok?'Copied.':'Couldn’t copy on this device.';document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
+render();
+</script>
+<link rel="stylesheet" href="../ehr.css"><script src="../ehr.js"></script>
+</body>
+</html>
