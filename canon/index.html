@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canon">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EBEFF2">
+<title>Canon</title>
+<style>
+/* Canon: clinical decision rules hub. 31 rules and scores (chest pain and VTE, head and spine, extremities, neuro and syncope, infection,
+   abdomen and GI bleed, pediatrics, heme and anticoagulation, withdrawal, GCS), each with inclusion and exclusions, Yes/No and graded items,
+   the result and what to do, and an MDM sentence; sentences from several rules collect into one note.
+   Base palette matches PANACEA; ehr.css (loaded last) applies the shared EHR look. */
+
+:root{
+  --bg:#EBEFF2;--surface:#FFFFFF;--ink:#14233A;--muted:#5A6A7E;--line:#D2DAE1;
+  --accent:#1D4ED0;--accent-ink:#FFFFFF;--accent-soft:#E1E9FB;
+  --warn:#A8261C;--warn-soft:#FBE7E5;--amber:#8A5A00;--amber-soft:#FCF0D6;--ok:#1D6E49;--ok-soft:#E1F2E9;--paper:#FBFCFD;
+  --f-body:"Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light only;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.titlerow{display:flex;align-items:center;gap:8px}
+.top h1{margin:0;font-size:1.5rem}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--muted);text-decoration:none}
+.homebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:700;font-size:.9rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:.82rem}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px;margin-top:10px}
+.stepbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.stepbtn .n{font-size:.7rem;font-weight:700;color:var(--muted)}
+.stepbtn .t{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stepbtn .sh{display:none}
+.mbar{display:none}
+.stepbtn[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.ph{display:flex;flex-direction:column;gap:3px}
+.ph .eb{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ph h2{margin:0;font-size:1.3rem}
+.ph .cue{margin:0;color:var(--muted);font-size:.9rem}
+.sec h3{margin:0 0 8px;font-size:.98rem}
+.sec{display:flex;flex-direction:column;gap:8px}
+.flab{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:.88rem;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.chip small{display:block;font-size:.72rem;opacity:.8;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.in{display:flex;flex-direction:column;gap:3px;min-width:92px;flex:1 1 92px;max-width:150px}
+.in>span{font-size:.74rem;font-weight:700;color:var(--muted)}
+.in input,.in select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:16px;width:100%;min-height:38px}
+.in input:focus,.in select:focus{outline:2px solid var(--accent);outline-offset:0}
+.in.wide{max-width:none;flex:2 1 180px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kpi{background:#F4F6F8;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.kpi.bad{background:var(--warn-soft)}.kpi.bad b{color:var(--warn)}
+.kpi.mid{background:var(--amber-soft)}.kpi.mid b{color:var(--amber)}
+.kpi.good{background:var(--ok-soft)}.kpi.good b{color:var(--ok)}
+table.set{width:100%;border-collapse:collapse;font-size:.92rem}
+table.set th,table.set td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.set th{width:34%;color:var(--muted);font-weight:700;font-size:.8rem}
+table.set td b{font-size:1.02rem}
+table.set td small{display:block;color:var(--muted)}
+.cite{font-size:.72rem;color:var(--muted);font-style:italic}
+.note-box{background:#F4F6F8;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.tcard{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;text-align:left;cursor:pointer}
+.tcard b{display:block}.tcard span{font-size:.8rem;color:var(--muted)}
+.tcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.flow{border-left:3px solid var(--accent);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:6px}
+.flow h4{margin:6px 0 0;font-size:.9rem}
+.out{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;max-height:calc(100vh - 90px);overflow:auto}
+.out h3{margin:0;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rec{border-radius:10px;padding:9px 11px;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.rec .h{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.rec .h b{font-size:.95rem}
+.rec p{margin:0;font-size:.86rem}
+.pri{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px}
+.rec.now{border-color:#E5A69F;background:#FFF7F6}.rec.now .pri{background:var(--warn-soft);color:var(--warn)}
+.rec.next{border-color:#EBCB86;background:#FFFCF4}.rec.next .pri{background:var(--amber-soft);color:var(--amber)}
+.rec.con .pri{background:var(--accent-soft);color:var(--accent)}
+.rec.ok{border-color:#A9D6BE;background:#F6FBF8}.rec.ok .pri{background:var(--ok-soft);color:var(--ok)}
+.miss{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.miss li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;cursor:pointer}
+.miss .bx{flex:none;width:18px;height:18px;border:1.5px solid #9AA9B8;border-radius:4px;margin-top:1px;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700}
+.miss li.done .bx{background:var(--ok);border-color:var(--ok)}
+.miss li.done .tx{color:var(--muted);text-decoration:line-through}
+.miss .tx small{display:block;color:var(--muted);font-size:.74rem}
+pre.dict{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:10px;padding:10px;margin:0}
+.empty{color:var(--muted);font-size:.9rem;background:#F4F6F8;border-radius:10px;padding:10px 12px}
+.pfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.fine{font-size:.76rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:700;font-size:.9rem;z-index:40}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .out{position:static;max-height:none}
+  .steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stepbtn{padding:6px}
+  .stepbtn .t{font-size:.8rem}
+  .stepbtn .lg{display:none}.stepbtn .sh{display:inline}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));gap:10px;align-items:center}
+  .mbar .mid{flex:1;font-size:.85rem;font-weight:700;color:var(--muted)}
+  .mbar .mid b{color:var(--warn)}
+  .wrap{padding-bottom:80px}
+  .out{scroll-margin-top:70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dz{display:flex;flex-direction:column;gap:6px}
+.dzi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)}
+.dzi b{display:block;font-size:.95rem}
+.dzi span{font-size:.84rem;color:var(--muted)}
+.dzi.p{border-color:var(--accent);background:var(--accent-soft)}
+.step{border-left:3px solid var(--line);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:4px}
+.step.hit{border-left-color:var(--accent)}
+.step h4{margin:0;font-size:.92rem}
+.step p{margin:0;font-size:.88rem}
+.step code{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:4px;padding:1px 5px}
+.ddl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.ddl li{padding:4px 8px;border-radius:6px;background:#F4F6F8}
+.ddl li.fit{background:var(--ok-soft)}
+.ddl li.fit::before{content:'Fits · ';font-weight:700;color:var(--ok)}
+.ddl li small{display:block;color:var(--muted);font-size:.78rem}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:.88rem;font-weight:600}
+.in.xs{max-width:110px}
+
+.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grp{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tcard .u{display:inline-block;margin-left:6px;font-size:.68rem;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:4px;padding:0 5px;vertical-align:1px}
+.srch{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper);font-size:16px;width:100%;min-height:40px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .q{font-size:.92rem}
+.item .q small{display:block;color:var(--muted);font-size:.78rem}
+.item .pts{font-size:.72rem;font-weight:700;color:var(--muted);margin-left:4px}
+.yn{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.yn button{border:0;background:var(--paper);min-width:48px;min-height:34px;cursor:pointer;font-size:.86rem}
+.yn button+button{border-left:1px solid var(--line)}
+.yn button[aria-pressed="true"][data-v="1"]{background:var(--warn);color:#fff;font-weight:700}
+.yn button[aria-pressed="true"][data-v="0"]{background:var(--ok);color:#fff;font-weight:700}
+.citem{padding:8px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.citem .q{font-size:.92rem;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer;font-size:.85rem;text-align:left}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.opt b{font-weight:700;margin-left:4px;opacity:.8}
+.incl{background:#F4F6F8;border-radius:10px;padding:9px 12px;font-size:.86rem;display:flex;flex-direction:column;gap:4px}
+.incl b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:10px}
+.big b{font-size:2rem;font-variant-numeric:tabular-nums}
+.res{border-radius:10px;padding:10px 12px;font-size:.92rem;display:flex;flex-direction:column;gap:4px}
+.res.bad{background:var(--warn-soft);color:#6E1A13}.res.mid{background:var(--amber-soft);color:#5C3D00}.res.ok{background:var(--ok-soft);color:#11452D}.res.na{background:#F4F6F8;color:var(--muted)}
+.res h4{margin:0;font-size:1rem}
+.nl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.nl li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;background:#F4F6F8;border-radius:8px;padding:7px 9px}
+.nl li span{flex:1}
+.nl li button{flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="titlerow"><a class="homebtn" href="../#clinical" aria-label="Back to Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a><h1>Canon</h1></div>
+      <p>Decision rules and scores: who they apply to, the result, what to do, and the sentence for your MDM.</p>
+    </div>
+    <button class="btn" id="reset" type="button">New patient</button>
+  </header>
+  <nav class="steps" aria-label="Steps" id="steps"></nav>
+  <div class="grid">
+    <section class="pane" id="pane"></section>
+    <aside class="out" id="out" aria-label="Result"></aside>
+  </div>
+</div>
+<div class="mbar" id="mbar"><span class="mid" id="mbarmid"></span><button class="btn primary" type="button" id="seeRecs">Result ↓</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank=()=>({step:'rules',rule:null,a:{},q:'',note:[]});
+let S=blank();
+// item builders: B = yes/no (pts if yes; n = phrase when absent), C = graded choice, N = number (not scored)
+const B=(k,t,p=1,n=null,h=null)=>({k,t,p,n,h,ty:'b'});
+const C=(k,t,o,h=null)=>({k,t,o,h,ty:'c'});
+const N=(k,t,h=null)=>({k,t,h,ty:'n'});
+
+const R=[
+/* ---------------- chest pain and VTE ---------------- */
+{id:'heart',c:'Chest pain & VTE',n:'HEART score',p:'6-week MACE risk in undifferentiated chest pain.',
+ inc:'Adults with chest pain suspected to be ACS.',exc:'STEMI, new ischemic ECG changes needing immediate treatment, hemodynamic instability.',
+ it:[C('h','History',[['Slightly suspicious',0],['Moderately suspicious',1],['Highly suspicious',2]]),C('e','ECG',[['Normal',0],['Nonspecific repolarization (BBB, LVH, paced, digoxin)',1],['Significant ST deviation',2]]),C('a','Age',[['<45',0],['45–64',1],['≥65',2]]),C('r','Risk factors',[['None',0],['1–2',1],['≥3, or known atherosclerotic disease',2]],'HTN, hyperlipidemia, DM, BMI >30, smoking (current or quit ≤3 mo), family history; atherosclerotic disease = prior MI, PCI/CABG, stroke/TIA, PAD'),C('t','Initial troponin',[['≤ normal limit',0],['1–3× normal limit',1],['>3× normal limit',2]])],
+ r:s=>s<=3?['ok','Low risk (0–3)','6-week MACE 0.9–1.7%. With negative serial troponins (HEART pathway: 0 and 3 h), discharge with outpatient follow-up.']:s<=6?['mid','Moderate risk (4–6)','6-week MACE 12–17%. Observation, serial troponins, and further testing or cardiology input.']:['bad','High risk (7–10)','6-week MACE 50–65%. Admit; early invasive strategy with cardiology.'],
+ src:'Backus et al., Int J Cardiol 2013; Mahler et al. (HEART pathway), Circ Cardiovasc Qual Outcomes 2015'},
+{id:'perc',c:'Chest pain & VTE',n:'PERC rule',p:'Rule out PE without testing when pretest probability is already low.',rule:'out',
+ inc:'Clinician gestalt pretest probability for PE <15%.',exc:'Moderate or high pretest probability; pregnancy (not validated).',
+ it:[B('age','Age ≥50',1,'age <50'),B('hr','HR ≥100',1,'HR <100'),B('sat','SpO2 <95%',1,'SpO2 ≥95%'),B('leg','Unilateral leg swelling',1,'no unilateral leg swelling'),B('hemo','Hemoptysis',1,'no hemoptysis'),B('surg','Surgery or trauma within 4 weeks requiring hospitalization',1,'no recent surgery or trauma'),B('vte','Prior PE or DVT',1,'no prior VTE'),B('horm','Exogenous estrogen (OCP, HRT)',1,'no exogenous estrogen')],
+ r:s=>s===0?['ok','PERC negative','In a low-pretest patient, PE risk is below the testing threshold (<2%): no D-dimer or imaging needed.']:['mid','PERC positive','PERC can’t rule out PE. Next: Wells; if PE unlikely, D-dimer (age-adjusted over 50).'],
+ src:'Kline et al., J Thromb Haemost 2004 and 2008; Freund et al. (PROPER), JAMA 2018'},
+{id:'wellspe',c:'Chest pain & VTE',n:'Wells criteria for PE',p:'Pretest probability of PE; decides D-dimer versus CT.',
+ inc:'Suspected PE.',exc:'Pregnancy (consider YEARS / pregnancy-adapted algorithm).',
+ it:[B('dvt','Clinical signs of DVT',3),B('alt','PE is the most likely diagnosis',3),B('hr','HR >100',1.5),B('imm','Immobilization ≥3 days or surgery in the past 4 weeks',1.5),B('prior','Prior PE or DVT',1.5),B('hemo','Hemoptysis',1),B('ca','Malignancy (treated within 6 months or palliative)',1),N('age','Age (for the D-dimer cutoff)')],
+ r:(s,a)=>{const ag=+a.age;const cut=ag>50?`age-adjusted cutoff ${ag*10} ng/mL FEU`:'cutoff 500 ng/mL FEU';return s<=4?['ok',`PE unlikely (${s})`,`D-dimer (${cut}); negative excludes PE, positive → CTPA. Three-tier: ${s<2?'low':'moderate'} probability.`]:['bad',`PE likely (${s})`,'CTPA (or V/Q) without D-dimer. Three-tier: '+(s>6?'high':'moderate')+' probability; consider empiric anticoagulation while waiting if no contraindication.']},
+ src:'Wells et al., Thromb Haemost 2000; van Belle et al. (Christopher), JAMA 2006; Righini et al. (ADJUST-PE), JAMA 2014'},
+{id:'wellsdvt',c:'Chest pain & VTE',n:'Wells criteria for DVT',p:'Pretest probability of lower-extremity DVT.',
+ inc:'Suspected leg DVT.',exc:'Pregnancy.',
+ it:[B('ca','Active cancer (treatment within 6 months or palliative)'),B('par','Paralysis, paresis, or recent leg cast'),B('bed','Bedridden ≥3 days or major surgery within 12 weeks'),B('tend','Localized tenderness along the deep veins'),B('leg','Entire leg swollen'),B('calf','Calf swelling ≥3 cm versus the other side (10 cm below tibial tuberosity)'),B('pit','Pitting edema confined to the symptomatic leg'),B('coll','Collateral superficial (nonvaricose) veins'),B('prior','Previously documented DVT'),B('alt','Alternative diagnosis at least as likely as DVT',-2)],
+ r:s=>s>=2?['bad',`DVT likely (${s})`,'Compression ultrasound; if negative, D-dimer or repeat ultrasound in 1 week.']:['ok',`DVT unlikely (${s})`,'D-dimer; negative excludes DVT, positive → ultrasound.'],
+ src:'Wells et al., N Engl J Med 2003'},
+{id:'spesi',c:'Chest pain & VTE',n:'sPESI',p:'30-day mortality in confirmed PE; who may go home.',
+ inc:'Confirmed acute PE.',exc:'',
+ it:[B('age','Age >80',1,'age ≤80'),B('ca','Cancer',1,'no cancer'),B('cp','Chronic cardiopulmonary disease',1,'no chronic cardiopulmonary disease'),B('hr','HR ≥110',1,'HR <110'),B('sbp','SBP <100',1,'SBP ≥100'),B('sat','SpO2 <90%',1,'SpO2 ≥90%')],
+ r:s=>s===0?['ok','Low risk (0)','30-day mortality ~1%. Outpatient treatment is reasonable if no other reason to admit (Hestia: oxygen need, bleeding risk, social, severe pain).']:['bad',`Not low risk (${s})`,'30-day mortality ~11%. Admit; assess RV strain (echo/CT, troponin, BNP) for intermediate-high risk.'],
+ src:'Jiménez et al., Arch Intern Med 2010; ESC PE Guidelines 2019'},
+{id:'sgar',c:'Chest pain & VTE',n:'Modified Sgarbossa (Smith)',p:'Acute occlusion MI in LBBB or ventricular paced rhythm.',
+ inc:'LBBB or ventricular paced rhythm with suspected ACS.',exc:'',
+ it:[B('c1','Concordant ST elevation ≥1 mm in any lead'),B('c2','Concordant ST depression ≥1 mm in V1–V3'),B('c3','Excessively discordant ST elevation: ST/S ratio ≤ −0.25 in any lead')],
+ r:s=>s>0?['bad','Positive','Meets criteria for acute coronary occlusion: activate the cath lab.']:['ok','Negative','Criteria not met; serial ECGs and troponins if still suspected.'],
+ src:'Smith et al., Ann Emerg Med 2012; Meyers et al., Ann Emerg Med 2015'},
+/* ---------------- head and spine ---------------- */
+{id:'ccth',c:'Head & spine',n:'Canadian CT Head Rule',p:'Which minor head injuries need CT.',rule:'tier',
+ inc:'Age ≥16, GCS 13–15, with witnessed LOC, definite amnesia, or witnessed disorientation.',exc:'Anticoagulation or bleeding disorder, seizure after injury, obvious open skull fracture, no LOC/amnesia/disorientation, unstable.',
+ it:[B('g','GCS <15 at 2 h after injury',1,'GCS 15 at 2 h'),B('frac','Suspected open or depressed skull fracture',1,'no suspected open or depressed fracture'),B('bas','Any sign of basilar skull fracture',1,'no signs of basilar skull fracture','Hemotympanum, raccoon eyes, Battle sign, CSF otorrhea or rhinorrhea'),B('vom','Vomiting ≥2 episodes',1,'fewer than 2 episodes of vomiting'),B('age','Age ≥65',1,'age <65'),B('amn','Amnesia before impact ≥30 min',1,'retrograde amnesia <30 min','medium risk'),B('mech','Dangerous mechanism',1,'no dangerous mechanism','Pedestrian struck, ejected from vehicle, fall >3 ft or 5 stairs; medium risk')],
+ r:(s,a)=>{const hi=['g','frac','bas','vom','age'].some(k=>a[k]===1),med=['amn','mech'].some(k=>a[k]===1);return hi?['bad','High risk: CT','Risk of needing neurosurgical intervention.']:med?['mid','Medium risk: CT','Risk of clinically important brain injury on CT.']:['ok','No CT needed','No high- or medium-risk factors.']},
+ src:'Stiell et al., Lancet 2001'},
+{id:'nexus',c:'Head & spine',n:'NEXUS C-spine criteria',p:'Clear the cervical spine without imaging.',rule:'out',
+ inc:'Blunt trauma with possible C-spine injury.',exc:'',
+ it:[B('mid','Posterior midline cervical tenderness',1,'no midline tenderness'),B('neuro','Focal neurologic deficit',1,'no focal deficit'),B('alert','Altered alertness',1,'normal alertness'),B('intox','Intoxication',1,'not intoxicated'),B('dist','Painful distracting injury',1,'no distracting injury')],
+ r:s=>s===0?['ok','NEXUS negative','No C-spine imaging needed.']:['bad','NEXUS positive','Image the C-spine (CT in adults).'],
+ src:'Hoffman et al., N Engl J Med 2000'},
+{id:'ccs',c:'Head & spine',n:'Canadian C-Spine Rule',p:'More specific than NEXUS in alert adults.',rule:'ccs',
+ inc:'Alert (GCS 15), stable adults ≥16 with blunt head or neck trauma.',exc:'Age <16, GCS <15, unstable, penetrating trauma, acute paralysis, known spine disease, pregnancy.',
+ it:[B('a65','Age ≥65',1,'age <65','High risk'),B('mech','Dangerous mechanism',1,'no dangerous mechanism','High risk: fall ≥3 ft or 5 stairs, axial load, high-speed MVC (>100 km/h), rollover, ejection, motorized recreational vehicle, bicycle collision'),B('par','Paresthesias in the extremities',1,'no paresthesias','High risk'),
+  B('rear','Simple rear-end MVC',0,null,'Low risk (allows range-of-motion test). Not: pushed into traffic, hit by bus or truck, rollover, high-speed'),B('sit','Sitting position in the ED',0,null,'Low risk'),B('amb','Ambulatory at any time',0,null,'Low risk'),B('del','Delayed onset of neck pain',0,null,'Low risk'),B('nomid','No midline C-spine tenderness',0,null,'Low risk'),B('rot','Able to actively rotate neck 45° left and right',0,null,'Test only if a low-risk factor is present')],
+ r:(s,a)=>{if(['a65','mech','par'].some(k=>a[k]===1))return['bad','Image','High-risk factor present.'];const lr=['rear','sit','amb','del','nomid'];if(lr.every(k=>a[k]===0))return['bad','Image','No low-risk factor allows a range-of-motion assessment.'];if(lr.some(k=>a[k]===1)){if(a.rot===1)return['ok','No imaging','No high-risk factors, low-risk factor present, and rotates 45° both ways.'];if(a.rot===0)return['bad','Image','Unable to rotate 45° left and right.']}return['na','Incomplete','Answer the high-risk items, the low-risk items, then rotation.']},
+ mdm:(a,res)=>`Canadian C-Spine Rule: ${res[1].toLowerCase()} (${res[2].replace(/\.$/,'')}).`,
+ src:'Stiell et al., JAMA 2001; Stiell et al., N Engl J Med 2003'},
+{id:'pecarn2',c:'Pediatrics',n:'PECARN head trauma, <2 years',p:'Which minor head injuries need CT in children under 2.',rule:'tier',
+ inc:'Age <2 years, GCS 14–15, within 24 h of head trauma.',exc:'Trivial mechanism (ground-level fall, walking into object without other signs), penetrating trauma, known brain lesion, bleeding disorder, shunt.',
+ it:[B('gcs','GCS 14 or altered mental status',1,'GCS 15 with normal mental status','Agitation, somnolence, repetitive questioning, slow response'),B('fx','Palpable skull fracture',1,'no palpable skull fracture'),B('hem','Occipital, parietal or temporal scalp hematoma',1,'no non-frontal scalp hematoma'),B('loc','LOC ≥5 seconds',1,'no LOC ≥5 s'),B('mech','Severe mechanism',1,'no severe mechanism','MVC with ejection, death of a passenger or rollover; pedestrian or unhelmeted cyclist struck by motor vehicle; fall >3 ft; head struck by high-impact object'),B('act','Not acting normally per parent',1,'acting normally per parent')],
+ r:(s,a)=>['gcs','fx'].some(k=>a[k]===1)?['bad','CT recommended','Risk of clinically important TBI ~4.4%.']:['hem','loc','mech','act'].some(k=>a[k]===1)?['mid','Observation or CT','Risk ~0.9%. Choose by experience, multiple findings, worsening during observation, age <3 months, parental preference.']:['ok','No CT','Risk of clinically important TBI <0.02%.'],
+ src:'Kuppermann et al., Lancet 2009'},
+{id:'pecarn',c:'Pediatrics',n:'PECARN head trauma, ≥2 years',p:'Which minor head injuries need CT in children 2–18.',rule:'tier',
+ inc:'Age 2–18, GCS 14–15, within 24 h of head trauma.',exc:'Trivial mechanism, penetrating trauma, known brain lesion, bleeding disorder, shunt.',
+ it:[B('gcs','GCS 14 or altered mental status',1,'GCS 15 with normal mental status'),B('bas','Signs of basilar skull fracture',1,'no signs of basilar skull fracture'),B('loc','Any loss of consciousness',1,'no LOC'),B('vom','Vomiting',1,'no vomiting'),B('mech','Severe mechanism',1,'no severe mechanism','MVC with ejection, death of a passenger or rollover; pedestrian or unhelmeted cyclist struck by motor vehicle; fall >5 ft; head struck by high-impact object'),B('ha','Severe headache',1,'no severe headache')],
+ r:(s,a)=>['gcs','bas'].some(k=>a[k]===1)?['bad','CT recommended','Risk of clinically important TBI ~4.3%.']:['loc','vom','mech','ha'].some(k=>a[k]===1)?['mid','Observation or CT','Risk ~0.9%. Choose by multiple findings, worsening during observation, parental preference.']:['ok','No CT','Risk of clinically important TBI <0.05%.'],
+ src:'Kuppermann et al., Lancet 2009'},
+/* ---------------- extremities ---------------- */
+{id:'ankle',c:'Extremities',n:'Ottawa ankle and foot rules',p:'Who needs ankle or foot X-rays.',rule:'ankle',
+ inc:'Acute ankle injury; adults (also validated in children over ~5).',exc:'Intoxication, multiple painful injuries, altered sensation, head injury.',
+ it:[B('lat','Bone tenderness: posterior edge or tip of the lateral malleolus (distal 6 cm)',1,'no lateral malleolar tenderness'),B('med','Bone tenderness: posterior edge or tip of the medial malleolus (distal 6 cm)',1,'no medial malleolar tenderness'),B('m5','Bone tenderness: base of the 5th metatarsal',1,'no 5th metatarsal tenderness'),B('nav','Bone tenderness: navicular',1,'no navicular tenderness'),B('wb','Unable to bear weight (4 steps) both immediately and in the ED',1,'able to bear weight')],
+ r:(s,a)=>{const an=a.lat===1||a.med===1||a.wb===1,ft=a.m5===1||a.nav===1||a.wb===1;return an||ft?['bad',[an?'Ankle X-ray':'',ft?'Foot X-ray':''].filter(Boolean).join(' + '),'Criteria met.']:['ok','No X-ray','Ottawa ankle and foot rules negative.']},
+ src:'Stiell et al., JAMA 1993; Bachmann et al., BMJ 2003'},
+{id:'knee',c:'Extremities',n:'Ottawa knee rule',p:'Who needs knee X-rays.',rule:'out',
+ inc:'Acute knee injury, adults.',exc:'Age <18, isolated skin injury, injury >7 days old, altered sensation, multiple injuries.',
+ it:[B('a55','Age ≥55',1,'age <55'),B('pat','Isolated patellar tenderness',1,'no isolated patellar tenderness'),B('fib','Fibular head tenderness',1,'no fibular head tenderness'),B('flex','Unable to flex to 90°',1,'flexes to 90°'),B('wb','Unable to bear weight (4 steps) both immediately and in the ED',1,'able to bear weight')],
+ r:s=>s>0?['bad','Knee X-ray','Criteria met.']:['ok','No X-ray','Ottawa knee rule negative.'],
+ src:'Stiell et al., JAMA 1997'},
+{id:'kocher',c:'Pediatrics',n:'Kocher criteria (septic hip)',p:'Septic arthritis versus transient synovitis of the hip.',
+ inc:'Child with an irritable hip.',exc:'',
+ it:[B('nwb','Non-weight-bearing'),B('fev','Fever >38.5 °C'),B('esr','ESR >40 mm/h'),B('wbc','WBC >12,000')],
+ r:s=>[['ok','Very low (0 of 4)','Septic arthritis probability <0.2%.'],['ok','Low (1 of 4)','Probability ~3%.'],['mid','Intermediate (2 of 4)','Probability ~40%: ultrasound, ortho; consider aspiration.'],['bad','High (3 of 4)','Probability ~93%: aspiration and ortho.'],['bad','Very high (4 of 4)','Probability ~99.6%: aspiration and ortho.']][s],
+ src:'Kocher et al., J Bone Joint Surg Am 1999 (CRP >2 mg/dL added by Caird 2006)'},
+/* ---------------- neuro and syncope ---------------- */
+{id:'gcs',c:'Neuro & syncope',n:'Glasgow Coma Scale',p:'Level of consciousness.',
+ inc:'',exc:'',
+ it:[C('e','Eye opening',[['Spontaneous',4],['To voice',3],['To pain',2],['None',1]]),C('v','Verbal',[['Oriented',5],['Confused',4],['Inappropriate words',3],['Incomprehensible sounds',2],['None',1]]),C('m','Motor',[['Obeys commands',6],['Localizes pain',5],['Withdraws from pain',4],['Abnormal flexion',3],['Extension',2],['None',1]])],
+ r:s=>s<=8?['bad',`Severe (${s})`,'Protect the airway; consider intubation.']:s<=12?['mid',`Moderate (${s})`,'']:['ok',`Mild (${s})`,''],
+ mdm:(a,res,s,it)=>`GCS ${s} (E${a.e}V${a.v}M${a.m}).`,
+ src:'Teasdale and Jennett, Lancet 1974'},
+{id:'osah',c:'Neuro & syncope',n:'Ottawa SAH rule',p:'Who needs workup for subarachnoid hemorrhage.',rule:'out',
+ inc:'Alert, age ≥15, new severe atraumatic headache peaking within 1 hour.',exc:'New neurologic deficits, prior aneurysm or SAH, brain tumor, recurrent similar headaches (≥3 over ≥6 months).',
+ it:[B('a40','Age ≥40',1,'age <40'),B('neck','Neck pain or stiffness',1,'no neck pain or stiffness'),B('loc','Witnessed loss of consciousness',1,'no LOC'),B('ex','Onset during exertion',1,'onset not with exertion'),B('tc','Thunderclap: instantly peaking pain',1,'not instantly peaking'),B('flex','Limited neck flexion on exam',1,'full neck flexion')],
+ r:s=>s>0?['bad','Investigate for SAH','CT head (≤6 h from onset on a modern scanner is highly sensitive); then LP or CTA if CT negative and beyond 6 h.']:['ok','SAH ruled out by the rule','No criteria: sensitivity ~100% in validation.'],
+ src:'Perry et al., JAMA 2013; Perry et al., CMAJ 2017'},
+{id:'sfsr',c:'Neuro & syncope',n:'San Francisco Syncope Rule',p:'Serious outcome at 7 days after syncope.',rule:'out',
+ inc:'Syncope or near-syncope in the ED.',exc:'',
+ it:[B('chf','History of heart failure',1,'no heart failure'),B('hct','Hematocrit <30%',1,'Hct ≥30%'),B('ecg','Abnormal ECG (non-sinus rhythm or new changes)',1,'normal ECG'),B('sob','Shortness of breath',1,'no dyspnea'),B('sbp','Triage SBP <90',1,'SBP ≥90')],
+ r:s=>s>0?['bad','High risk','Consider admission or monitored observation.']:['ok','Low risk','No CHESS criteria; external validation showed lower sensitivity (~87%), so use with judgment.'],
+ src:'Quinn et al., Ann Emerg Med 2004; Saccilotto et al., CMAJ 2011'},
+{id:'abcd2',c:'Neuro & syncope',n:'ABCD² score',p:'Early stroke risk after TIA.',
+ inc:'TIA.',exc:'',
+ it:[B('age','Age ≥60'),B('bp','BP ≥140/90 at presentation'),C('cl','Clinical features',[['Other',0],['Speech disturbance without weakness',1],['Unilateral weakness',2]]),C('dur','Duration',[['<10 min',0],['10–59 min',1],['≥60 min',2]]),B('dm','Diabetes')],
+ r:s=>s<=3?['ok',`Low (${s})`,'2-day stroke risk ~1%. Still needs rapid vascular imaging and workup.']:s<=5?['mid',`Moderate (${s})`,'2-day stroke risk ~4%.']:['bad',`High (${s})`,'2-day stroke risk ~8%.'],
+ src:'Johnston et al., Lancet 2007; AHA/ASA 2021: urgent evaluation regardless of score'},
+/* ---------------- infection ---------------- */
+{id:'curb',c:'Infection',n:'CURB-65',p:'Pneumonia severity and disposition.',
+ inc:'Community-acquired pneumonia.',exc:'',
+ it:[B('c','Confusion',1,'no confusion'),B('u','BUN >19 mg/dL',1,'BUN ≤19'),B('r','RR ≥30',1,'RR <30'),B('b','SBP <90 or DBP ≤60',1,'normal BP'),B('a','Age ≥65',1,'age <65')],
+ r:s=>s<=1?['ok',`Low (${s})`,'30-day mortality 0.6–2.7%: outpatient treatment.']:s===2?['mid','Moderate (2)','Mortality ~7%: short admission or closely supervised outpatient.']:['bad',`Severe (${s})`,`Mortality 14–28%: admit${s>=4?'; assess for ICU':''}.`],
+ src:'Lim et al., Thorax 2003'},
+{id:'qsofa',c:'Infection',n:'qSOFA',p:'Risk of poor outcome in suspected infection.',
+ inc:'Suspected infection outside the ICU.',exc:'Not a screening tool on its own (SSC 2021).',
+ it:[B('rr','RR ≥22',1,'RR <22'),B('ms','Altered mentation',1,'normal mentation'),B('sbp','SBP ≤100',1,'SBP >100')],
+ r:s=>s>=2?['bad',`Positive (${s})`,'Higher risk of death or prolonged ICU stay: lactate, cultures, early antibiotics, assess organ dysfunction (SOFA).']:['mid',`Negative (${s})`,'Does not exclude sepsis; use SIRS, NEWS, lactate and judgment.'],
+ src:'Seymour et al., JAMA 2016; Surviving Sepsis Campaign 2021'},
+{id:'centor',c:'Infection',n:'Centor / McIsaac',p:'Group A strep pharyngitis: test, treat or neither.',
+ inc:'Sore throat, age ≥3.',exc:'',
+ it:[B('f','Fever >38 °C'),B('nc','Absence of cough'),B('ln','Tender or swollen anterior cervical nodes'),B('ton','Tonsillar swelling or exudate'),C('age','Age',[['3–14',1],['15–44',0],['≥45',-1]])],
+ r:s=>s<=1?['ok',`Low (${s})`,'Low probability: no testing or antibiotics.']:s<=3?['mid',`Intermediate (${s})`,'Rapid strep test; treat if positive (back-up culture in children).']:['bad',`High (${s})`,'High probability: test and treat if positive (IDSA); empiric treatment is an alternative.'],
+ src:'McIsaac et al., CMAJ 1998; Shulman et al., IDSA guideline, Clin Infect Dis 2012'},
+{id:'febinf',c:'Pediatrics',n:'PECARN febrile infant rule',p:'Low risk for serious bacterial infection, 29–60 days.',rule:'out',
+ inc:'Well-appearing, 29–60 days old, temperature ≥38.0 °C.',exc:'Ill-appearing, ≤28 days, preterm, chronic illness, antibiotics in the past 48 h. AAP 2021 uses different cutoffs (PCT >0.5, ANC >4000, CRP >2, T >38.5).',
+ it:[B('ua','Urinalysis positive (LE, nitrite or pyuria)',1,'negative urinalysis'),B('anc','ANC >4,090/µL',1,'ANC ≤4,090'),B('pct','Procalcitonin >1.71 ng/mL',1,'procalcitonin ≤1.71')],
+ r:s=>s===0?['ok','Low risk','Negative predictive value ~99.6% for SBI; LP can be deferred with close follow-up.']:['bad','Not low risk','Full sepsis evaluation including LP, antibiotics, admission.'],
+ src:'Kuppermann et al., JAMA Pediatr 2019; Pantell et al., AAP Clinical Practice Guideline, Pediatrics 2021'},
+/* ---------------- abdomen and GI bleed ---------------- */
+{id:'alvarado',c:'Abdomen & GI',n:'Alvarado score',p:'Probability of appendicitis.',
+ inc:'RLQ or periumbilical pain.',exc:'',
+ it:[B('mig','Migration of pain to the RLQ'),B('ano','Anorexia'),B('nv','Nausea or vomiting'),B('tend','RLQ tenderness',2),B('reb','Rebound',1),B('temp','Temperature ≥37.3 °C'),B('wbc','WBC >10,000',2),B('shift','Left shift (>75% neutrophils)')],
+ r:s=>s<=4?['ok',`Unlikely (${s})`,'Appendicitis unlikely; consider other causes, return precautions.']:s<=6?['mid',`Possible (${s})`,'Imaging (ultrasound or CT) and surgical input.']:['bad',`Probable (${s})`,'Surgical consult; imaging per surgeon.'],
+ src:'Alvarado, Ann Emerg Med 1986; Ohle et al., BMC Med 2011'},
+{id:'pas',c:'Pediatrics',n:'Pediatric Appendicitis Score',p:'Appendicitis in children.',
+ inc:'Children 3–18 with abdominal pain.',exc:'',
+ it:[B('hop','Pain with cough, percussion or hopping',2),B('ano','Anorexia'),B('fev','Fever ≥38 °C'),B('nv','Nausea or vomiting'),B('rlq','RLQ tenderness',2),B('wbc','WBC >10,000'),B('pmn','Neutrophils >75%'),B('mig','Migration of pain to the RLQ')],
+ r:s=>s<=3?['ok',`Low (${s})`,'Appendicitis unlikely; discharge with return precautions.']:s<=6?['mid',`Intermediate (${s})`,'Ultrasound first; surgical input.']:['bad',`High (${s})`,'Surgical consult.'],
+ src:'Samuel, J Pediatr Surg 2002; Goldman et al., J Pediatr 2008'},
+{id:'gbs',c:'Abdomen & GI',n:'Glasgow-Blatchford score',p:'Upper GI bleed: who can go home.',
+ inc:'Suspected upper GI bleeding.',exc:'',
+ it:[C('bun','BUN (mg/dL)',[['<18.2',0],['18.2–22.3',2],['22.4–27.9',3],['28–69.9',4],['≥70',6]]),C('hb','Hemoglobin (g/dL)',[['Men ≥13 / women ≥12',0],['Men 12–12.9',1],['Women 10–11.9',1],['Men 10–11.9',3],['<10',6]]),C('sbp','SBP',[['≥110',0],['100–109',1],['90–99',2],['<90',3]]),B('hr','HR ≥100'),B('mel','Melena'),B('syn','Syncope',2),B('hep','Hepatic disease',2),B('hf','Heart failure',2)],
+ r:s=>s<=1?['ok',`Very low risk (${s})`,'Outpatient management with early endoscopy is reasonable (ACG 2021: ≤1).']:s<=7?['mid',`Not low risk (${s})`,'Admit; endoscopy within 24 h after resuscitation.']:['bad',`High (${s})`,'Higher likelihood of needing transfusion or intervention; resuscitate, GI urgently.'],
+ src:'Blatchford et al., Lancet 2000; Laine et al., ACG guideline, Am J Gastroenterol 2021'},
+/* ---------------- pediatrics (other) ---------------- */
+{id:'westley',c:'Pediatrics',n:'Westley croup score',p:'Croup severity.',
+ inc:'Croup.',exc:'',
+ it:[C('str','Stridor',[['None',0],['With agitation',1],['At rest',2]]),C('ret','Retractions',[['None',0],['Mild',1],['Moderate',2],['Severe',3]]),C('air','Air entry',[['Normal',0],['Decreased',1],['Markedly decreased',2]]),C('cy','Cyanosis',[['None',0],['With agitation',4],['At rest',5]]),C('loc','Level of consciousness',[['Normal',0],['Disoriented',5]])],
+ r:s=>s<=2?['ok',`Mild (${s})`,'Dexamethasone 0.6 mg/kg PO (max 16 mg; 0.15 mg/kg also effective); home.']:s<=7?['mid',`Moderate (${s})`,'Dexamethasone plus nebulized racemic epinephrine; observe 3–4 h after epinephrine.']:s<=11?['bad',`Severe (${s})`,'Racemic epinephrine, dexamethasone, admit; consider heliox.']:['bad',`Impending respiratory failure (${s})`,'Airway team; ICU.'],
+ src:'Westley et al., Am J Dis Child 1978; Bjornson and Johnson, Lancet 2008'},
+/* ---------------- heme and anticoagulation ---------------- */
+{id:'chads',c:'Heme & anticoag',n:'CHA₂DS₂-VASc',p:'Stroke risk in atrial fibrillation.',
+ inc:'Nonvalvular atrial fibrillation or flutter.',exc:'Moderate-severe mitral stenosis, mechanical valve (anticoagulate regardless).',
+ it:[B('chf','Heart failure'),B('htn','Hypertension'),C('age','Age',[['<65',0],['65–74',1],['≥75',2]]),B('dm','Diabetes'),B('st','Prior stroke, TIA or thromboembolism',2),B('vasc','Vascular disease (MI, PAD, aortic plaque)'),B('fem','Female sex')],
+ r:(s,a)=>{const m=s-(a.fem===1?1:0);return m>=2?['bad',`High (${s})`,'Oral anticoagulation recommended (DOAC preferred over warfarin).']:m===1?['mid',`Intermediate (${s})`,'Anticoagulation reasonable (annual stroke risk ~1–2%); shared decision.']:['ok',`Low (${s})`,'Low risk: anticoagulation not indicated.']},
+ src:'Lip et al., Chest 2010; Joglar et al., ACC/AHA/ACCP/HRS AF guideline, Circulation 2024'},
+{id:'hasbled',c:'Heme & anticoag',n:'HAS-BLED',p:'Bleeding risk on anticoagulation.',
+ inc:'Atrial fibrillation on or considering anticoagulation.',exc:'',
+ it:[B('h','Hypertension (uncontrolled, SBP >160)'),B('ar','Abnormal renal function (dialysis, transplant, Cr >2.26)'),B('al','Abnormal liver function (cirrhosis, bili >2×, AST/ALT >3×)'),B('s','Prior stroke'),B('b','Bleeding history or predisposition'),B('l','Labile INR'),B('e','Age >65'),B('d','Antiplatelet or NSAID use'),B('alc','Alcohol ≥8 drinks per week')],
+ r:s=>s>=3?['bad',`High (${s})`,'Address modifiable factors (BP, NSAIDs, alcohol, INR control); high score alone isn’t a reason to withhold anticoagulation.']:['ok',`Low to moderate (${s})`,'Low to moderate bleeding risk.'],
+ src:'Pisters et al., Chest 2010'},
+{id:'fourt',c:'Heme & anticoag',n:'4Ts (HIT)',p:'Pretest probability of heparin-induced thrombocytopenia.',
+ inc:'Thrombocytopenia during or after heparin.',exc:'',
+ it:[C('t','Thrombocytopenia',[['Fall >50% and nadir ≥20k',2],['Fall 30–50% or nadir 10–19k',1],['Fall <30% or nadir <10k',0]]),C('ti','Timing of fall',[['Day 5–10, or ≤1 day with heparin in past 30 days',2],['Consistent but unclear, after day 10, or ≤1 day with heparin 30–100 days ago',1],['≤4 days without recent heparin',0]]),C('th','Thrombosis',[['New thrombosis, skin necrosis, or systemic reaction to heparin bolus',2],['Progressive or recurrent thrombosis, suspected thrombosis, red skin lesions',1],['None',0]]),C('o','Other cause of thrombocytopenia',[['None apparent',2],['Possible',1],['Definite',0]])],
+ r:s=>s<=3?['ok',`Low (${s})`,'HIT unlikely (<1%); no testing, continue heparin.']:s<=5?['mid',`Intermediate (${s})`,'Stop heparin, start a non-heparin anticoagulant, send PF4 antibody.']:['bad',`High (${s})`,'Stop all heparin, start argatroban or bivalirudin (or fondaparinux), PF4 antibody and confirmatory assay.'],
+ src:'Lo et al., J Thromb Haemost 2006; ASH 2018 HIT guideline'},
+{id:'plasmic',c:'Heme & anticoag',n:'PLASMIC score',p:'Severe ADAMTS13 deficiency (TTP) in thrombotic microangiopathy.',
+ inc:'Thrombocytopenia with microangiopathic hemolysis.',exc:'',
+ it:[B('plt','Platelets <30,000'),B('hem','Hemolysis (retic >2.5%, undetectable haptoglobin, or indirect bili >2)'),B('ca','No active cancer'),B('tx','No solid-organ or stem-cell transplant'),B('mcv','MCV <90'),B('inr','INR <1.5'),B('cr','Creatinine <2.0')],
+ r:s=>s<=4?['ok',`Low (${s})`,'Severe ADAMTS13 deficiency unlikely (~0–4%); look for other TMA causes.']:s===5?['mid','Intermediate (5)','Risk ~5–24%: send ADAMTS13, discuss plasma exchange with hematology.']:['bad',`High (${s})`,'Risk ~60–80%: send ADAMTS13 and start plasma exchange (hematology now).'],
+ src:'Bendapudi et al., Lancet Haematol 2017'},
+/* ---------------- withdrawal ---------------- */
+{id:'ciwa',c:'Tox & withdrawal',n:'CIWA-Ar',p:'Alcohol withdrawal severity, for symptom-triggered treatment.',
+ inc:'Alcohol withdrawal who can communicate.',exc:'Not valid if intubated, delirious or non-verbal; other causes of symptoms.',
+ it:[['nv','Nausea / vomiting'],['tr','Tremor'],['sw','Paroxysmal sweats'],['an','Anxiety'],['ag','Agitation'],['ta','Tactile disturbances'],['au','Auditory disturbances'],['vi','Visual disturbances'],['ha','Headache']].map(([k,t])=>C(k,t,[0,1,2,3,4,5,6,7].map(i=>[String(i),i]))).concat([C('or','Orientation',[['Oriented',0],['Can’t add serial',1],['Date off ≤2 days',2],['Date off >2 days',3],['Disoriented to place or person',4]])]),
+ r:s=>s<=8?['ok',`Minimal (${s})`,'No medication needed; reassess per protocol.']:s<=15?['mid',`Moderate (${s})`,'Symptom-triggered benzodiazepine (or phenobarbital per protocol); reassess hourly.']:['bad',`Severe (${s})`,`Medicate now; ${s>20?'high risk of seizures and delirium tremens — consider ICU, ':''}frequent reassessment.`],
+ src:'Sullivan et al., Br J Addict 1989; ASAM Alcohol Withdrawal Management Guideline 2020'}
+];
+const RULE=id=>R.find(r=>r.id===id);
+
+/* ---------- scoring ---------- */
+const lc=t=>t&&/^[A-Z][a-z ]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+const ans=r=>S.a[r.id]||(S.a[r.id]={});
+function score(r){const a=S.a[r.id]||{};let s=0;for(const i of r.it){if(i.ty==='b'&&a[i.k]===1)s+=i.p;if(i.ty==='c'&&a[i.k]!=null)s+=i.o[a[i.k]][1]}return +s.toFixed(1)}
+function cval(r){const a=S.a[r.id]||{};const o={};for(const i of r.it){if(i.ty==='c'&&a[i.k]!=null)o[i.k]=i.o[a[i.k]][1];else o[i.k]=a[i.k]}return o}
+function answered(r){const a=S.a[r.id]||{};const req=r.it.filter(i=>i.ty!=='n'&&!(r.rule==='ccs'&&i.k==='rot'));return{n:req.filter(i=>a[i.k]!=null).length,of:req.length}}
+function result(r){const c=answered(r);const s=score(r);const res=r.r(s,cval(r));const done=c.n===c.of;
+  if(r.rule==='ccs')return{s,res,done:res[0]!=='na'};
+  // a positive finding is decisive for rule-out and tiered rules even if others are blank
+  const decisive=(r.rule==='out'||r.rule==='tier'||r.rule==='ankle')&&res[0]!=='ok'&&s>0;
+  return{s,res,done:done||decisive}}
+function mdm(r){const {s,res,done}=result(r);if(!done)return null;const a=S.a[r.id]||{};
+  if(r.mdm)return r.mdm(cval(r),res,s,r.it);
+  if(r.rule==='out'||r.rule==='tier'||r.rule==='ankle'){
+    const pos=r.it.filter(i=>i.ty==='b'&&a[i.k]===1).map(i=>i.t);
+    if(!pos.length)return `${r.n}: ${res[1]} (${r.it.filter(i=>i.n).map(i=>i.n).join(', ')}). ${res[2]}`;
+    return `${r.n}: ${res[1]} (${pos.map(lc).join('; ')}). ${res[2]}`}
+  const parts=r.it.filter(i=>i.ty!=='n').map(i=>{if(i.ty==='c'){const o=i.o[a[i.k]];const num=!isNaN(+o[0]);return num?`${i.t} ${o[1]}`:`${i.t.split(' (')[0]} ${lc(o[0].split(' (')[0])} (${o[1]>0?'+':''}${o[1]})`}return a[i.k]===1?`${lc(i.t.split(' (')[0])} (${i.p>0?'+':''}${i.p})`:null}).filter(Boolean);
+  const lab=res[1].replace(/\s*\(\d+(\.\d)?\)$/,'').replace(/^\d+(\.\d)?:?\s*/,'');
+  return `${r.n} ${s}${lab?`, ${lc(lab)}`:''}${parts.length?` (${parts.join('; ')})`:''}. ${res[2]}`}
+
+/* ---------- UI ---------- */
+const STEPS=[['rules','Rules','Rules'],['score','Score','Score'],['note','Note','Note']];
+function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l,s],i)=>`<button class="stepbtn" type="button" data-step="${k}"${S.step===k?' aria-current="step"':''}><span class="n">${i+1}</span><span class="t"><span class="lg">${l}${k==='note'&&S.note.length?` (${S.note.length})`:''}</span><span class="sh">${s}</span></span></button>`).join('')}
+function paneRules(){
+  const q=S.q.toLowerCase();const list=R.filter(r=>!q||(r.n+' '+r.p+' '+r.c).toLowerCase().includes(q));
+  const cats=[...new Set(R.map(r=>r.c))];
+  return `<div class="ph"><span class="eb">Step 1</span><h2>Pick a rule</h2><p class="cue">${R.length} rules and scores. Search by name, complaint or purpose.</p></div>
+  <input class="srch" id="q" type="search" placeholder="e.g. PE, ankle, syncope, croup" value="${esc(S.q)}" autocomplete="off">
+  <div id="rlist">${listHtml(list,cats)}</div>`;
+}
+function listHtml(list,cats){if(!list.length)return `<div class="empty">No rules match.</div>`;
+  return cats.filter(c=>list.some(r=>r.c===c)).map(c=>`<div class="grp">${esc(c)}</div><div class="rl">${list.filter(r=>r.c===c).map(r=>{const used=S.a[r.id]&&Object.keys(S.a[r.id]).length;return `<button class="tcard" type="button" data-rule="${r.id}" aria-pressed="${S.rule===r.id}"><b>${esc(r.n)}${used?'<span class="u">in use</span>':''}</b><span>${esc(r.p)}</span></button>`}).join('')}</div>`).join('')}
+function paneScore(){
+  const r=RULE(S.rule);if(!r)return `<div class="ph"><span class="eb">Step 2</span><h2>Score</h2></div><div class="empty">Pick a rule first.</div><button class="btn primary" type="button" data-step="rules">Pick a rule</button>`;
+  const a=S.a[r.id]||{};
+  let h=`<div class="ph"><span class="eb">${esc(r.c)}</span><h2>${esc(r.n)}</h2><p class="cue">${esc(r.p)}</p></div>`;
+  if(r.inc||r.exc)h+=`<div class="incl">${r.inc?`<div><b>Applies to</b><br>${esc(r.inc)}</div>`:''}${r.exc?`<div><b>Not for</b><br>${esc(r.exc)}</div>`:''}</div>`;
+  h+=`<div class="sec">`+r.it.map(i=>{
+    if(i.ty==='b')return `<div class="item"><span class="q">${esc(i.t)}${r.rule||i.p===1?'':`<span class="pts">${i.p>0?'+':''}${i.p}</span>`}${i.h?`<small>${esc(i.h)}</small>`:''}</span><span class="yn"><button type="button" data-k="${i.k}" data-v="1" aria-pressed="${a[i.k]===1}">Yes</button><button type="button" data-k="${i.k}" data-v="0" aria-pressed="${a[i.k]===0}">No</button></span></div>`;
+    if(i.ty==='c')return `<div class="citem"><span class="q">${esc(i.t)}${i.h?`<small class="fine" style="display:block;font-weight:400">${esc(i.h)}</small>`:''}</span><div class="opts">${i.o.map(([l,p],j)=>`<button class="opt" type="button" data-k="${i.k}" data-o="${j}" aria-pressed="${a[i.k]===j}">${esc(l)}${isNaN(+l)?`<b>${p>0?'+':''}${p}</b>`:''}</button>`).join('')}</div></div>`;
+    return `<div class="item"><span class="q">${esc(i.t)}</span><label class="in xs"><input type="number" inputmode="numeric" data-num="${i.k}" value="${esc(a[i.k]??'')}"></label></div>`}).join('')+`</div>`;
+  const hasB=r.it.some(i=>i.ty==='b');
+  h+=`<div class="row">${hasB?`<button class="btn" type="button" id="restno">Mark the rest No</button>`:''}<button class="btn" type="button" id="clr">Clear this rule</button></div>`;
+  h+=`<p class="cite">${esc(r.src)}</p>`;
+  h+=`<div class="pfoot"><button class="btn" type="button" data-step="rules">← Rules</button><button class="btn primary" type="button" id="add2">Add to note</button></div>`;
+  return h;
+}
+function paneNote(){
+  return `<div class="ph"><span class="eb">Step 3</span><h2>Note</h2><p class="cue">Sentences from each rule you added, for the MDM. Paste into Dispo or the chart.</p></div>
+  ${S.note.length?`<ul class="nl">${S.note.map((n,i)=>`<li><span>${esc(n.t)}</span><button class="btn sm" type="button" data-del="${i}">Remove</button></li>`).join('')}</ul><pre class="dict">${esc(noteText())}</pre><div class="row"><button class="btn primary" id="copyall" type="button">Copy all</button></div>`:'<div class="empty">Nothing added yet. Score a rule and tap “Add to note.”</div>'}
+  <div class="pfoot"><button class="btn" type="button" data-step="rules">← Rules</button><span></span></div>`;
+}
+function noteText(){return 'Clinical decision rules:\n'+S.note.map(n=>'- '+n.t).join('\n')}
+function renderOut(){
+  const r=RULE(S.rule);let h='';
+  if(!r){h=`<h3>Result</h3><div class="empty">Pick a rule.</div>`;if(S.note.length)h+=`<h3>Note</h3><div class="fine">${S.note.length} rule${S.note.length>1?'s':''} added</div><button class="btn" data-step="note" type="button">Open note</button>`;$('out').innerHTML=h;$('mbarmid').textContent=S.note.length?`${S.note.length} in note`:'Pick a rule';return}
+  const {s,res,done}=result(r);const c=answered(r);
+  const showNum=!(r.rule==='out'||r.rule==='tier'||r.rule==='ccs'||r.rule==='ankle');
+  h+=`<h3>${esc(r.n)}</h3>`;
+  if(showNum)h+=`<div class="big"><b>${s}</b><span class="fine">${c.n} of ${c.of} answered</span></div>`;else h+=`<div class="fine">${c.n} of ${c.of} answered</div>`;
+  if(done)h+=`<div class="res ${res[0]}"><h4>${esc(res[1])}</h4>${res[2]?`<div>${esc(res[2])}</div>`:''}</div>`;
+  else h+=`<div class="res na"><h4>Incomplete</h4><div>${r.rule==='ccs'?esc(res[2]):'Answer every item (or “Mark the rest No”) for a result.'}${showNum&&c.n?` Running total ${s}.`:''}</div></div>`;
+  const m=mdm(r);
+  if(m){h+=`<h3>MDM sentence</h3><pre class="dict">${esc(m)}</pre><div class="row"><button class="btn primary" id="add" type="button">${S.note.some(n=>n.id===r.id)?'Update in note':'Add to note'}</button><button class="btn" id="copy1" type="button">Copy</button></div>`}
+  if(S.note.length)h+=`<h3>Note</h3><div class="fine">${S.note.length} rule${S.note.length>1?'s':''}: ${esc(S.note.map(n=>RULE(n.id).n).join(', '))}</div><button class="btn" data-step="note" type="button">Open note</button>`;
+  h+=`<p class="fine">Rules support judgment; they apply only to the patients they were derived for.</p>`;
+  $('out').innerHTML=h;
+  $('mbarmid').innerHTML=done?`<b>${esc(r.n)}: ${esc(res[1])}</b>`:`${esc(r.n)}: ${c.n}/${c.of}`;
+}
+function renderPane(){$('pane').innerHTML={rules:paneRules,score:paneScore,note:paneNote}[S.step]()}
+function render(keep){const y=window.scrollY;renderSteps();renderPane();renderOut();if(keep)window.scrollTo(0,y)}
+function addNote(){const r=RULE(S.rule);const m=mdm(r);if(!m)return false;const i=S.note.findIndex(n=>n.id===r.id);if(i>=0)S.note[i].t=m;else S.note.push({id:r.id,t:m});return true}
+document.addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]');if(st){S.step=st.dataset.step;render();window.scrollTo(0,0);return}
+  const ru=e.target.closest('[data-rule]');if(ru){S.rule=ru.dataset.rule;S.step='score';render();window.scrollTo(0,0);return}
+  const r=RULE(S.rule);
+  const yn=e.target.closest('[data-v]');if(yn&&r){const a=ans(r),k=yn.dataset.k,v=+yn.dataset.v;a[k]=a[k]===v?undefined:v;if(a[k]===undefined)delete a[k];render(true);return}
+  const op=e.target.closest('[data-o]');if(op&&r){const a=ans(r),k=op.dataset.k,v=+op.dataset.o;if(a[k]===v)delete a[k];else a[k]=v;render(true);return}
+  if(e.target.closest('#restno')&&r){const a=ans(r);r.it.forEach(i=>{if(i.ty==='b'&&a[i.k]==null)a[i.k]=0});render(true);return}
+  if(e.target.closest('#clr')&&r){delete S.a[r.id];S.note=S.note.filter(n=>n.id!==r.id);render(true);return}
+  if(e.target.closest('#add')||e.target.closest('#add2')){if(addNote())toast('Added to note.');else toast('Finish the rule first.');render(true);return}
+  const d=e.target.closest('[data-del]');if(d){S.note.splice(+d.dataset.del,1);render(true);return}
+  if(e.target.closest('#copy1')){copy(mdm(r));return}
+  if(e.target.closest('#copyall')){copy(noteText());return}
+  if(e.target.closest('#seeRecs')){$('out').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('#reset')){const b=$('reset');if(b.dataset.armed){S=blank();render();window.scrollTo(0,0)}else{b.dataset.armed='1';b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.armed;b.textContent='New patient'},2500)}return}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){S.q=t.value;const q=S.q.toLowerCase();$('rlist').innerHTML=listHtml(R.filter(r=>!q||(r.n+' '+r.p+' '+r.c).toLowerCase().includes(q)),[...new Set(R.map(r=>r.c))]);return}
+  if(t.dataset.num){const r=RULE(S.rule);ans(r)[t.dataset.num]=t.value;renderOut()}});
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1600)}
+async function copy(t){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}toast(ok?'Copied.':'Couldn’t copy on this device.')}
+render();
+</script>
+<link rel="stylesheet" href="../ehr.css"><script src="../ehr.js"></script>
+</body>
+</html>
