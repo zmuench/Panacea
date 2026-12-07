@@ -182,6 +182,25 @@ details.more[open]>summary::before{content:"– "}
 .guide th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .guide td.r,.guide th.r{text-align:right;font-variant-numeric:tabular-nums}
 .guide .pert{margin:4px 0 0 20px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:.88rem;border-radius:0 6px 6px 0;break-inside:avoid}
+.hdbtn{font-size:.82rem;font-weight:700;color:var(--accent);text-decoration:none;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.hdbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.aibar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.aibtn{border-color:#B9C8F2!important;background:var(--accent-soft)!important;color:var(--accent)!important}
+.aist{font-size:.82rem;color:var(--muted)}
+.aip{margin-top:10px;border:1px solid #B9C8F2;border-radius:12px;background:#F6F8FE;padding:12px 14px;font-size:.92rem}
+.aip h4{margin:10px 0 2px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.aip h4:first-child{margin-top:0}
+.aip ul{margin:0;padding-left:18px}
+.aip .btnrow{margin-top:12px}
+.aip .use{font-size:.75rem;color:var(--muted);margin-top:8px}
+.refs{font-size:.8rem;color:var(--muted);margin-top:8px}
+.refs a{color:var(--accent)}
+.tag.ai{background:#EDE7FB;color:#5B3CC4}
+.bulk{margin-top:12px}
+.bulk .bar{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin:6px 0}
+.bulk .bar i{display:block;height:100%;background:var(--accent)}
+input[type=password]{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;display:block}
+.ok{color:var(--ok);font-weight:700}
 .guide .none{color:var(--muted);font-style:italic}
 @media (max-width:560px){.guide{padding:18px 16px}}
 
@@ -261,7 +280,8 @@ function unionLines(...ts){const seen=new Set(),out=[];for(const t of ts)for(con
 const vsOf=e=>(e.vs||e.picked||'').trim();
 /* pertinents pooled across every miss of one topic: positives, negatives, and differentiators per thing it was confused with */
 function pertOf(items){const vs={};for(const e of items){if(!lines(e.diff).length)continue;const k=tkey(vsOf(e))||'~';(vs[k]||(vs[k]={name:vsOf(e),t:[]})).t.push(e.diff)}
-  return{pos:unionLines(...items.map(e=>e.pos)),neg:unionLines(...items.map(e=>e.neg)),vs:Object.values(vs).map(v=>({name:v.name,l:unionLines(...v.t)}))}}
+  return{pos:unionLines(...items.map(e=>e.pos)),neg:unionLines(...items.map(e=>e.neg)),vs:Object.values(vs).map(v=>({name:v.name,l:unionLines(...v.t)})),
+    refs:(()=>{const seen=new Set(),o=[];for(const e of items)for(const r of e.refs||[]){const k=(r.url||r.label).toLowerCase();if(!seen.has(k)){seen.add(k);o.push(r)}}return o})()}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const live=()=>Object.values(S.e).filter(e=>!e.deleted).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
 const mastered=e=>(e.box||0)>=MASTER;
@@ -303,20 +323,122 @@ async function syncNow(){if(!SY)return;clearTimeout(syncT);if(syncing){syncAgain
 function softRender(){const ae=document.activeElement;if(ae&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return;render(true)}
 if(SY){syncNow();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});window.addEventListener('online',syncNow)}
 
+/* ---------- AI drafting: the Anthropic API called from this browser with your own key (kept on this device, never synced) ---------- */
+const AIKEY='panacea.errata.ai';
+let AI=null;try{AI=JSON.parse(localStorage.getItem(AIKEY)||'null')}catch(e){}
+const MODELS=[['claude-sonnet-5-5','Sonnet 5.5: faster, cheaper'],['claude-opus-5-5','Opus 5.5: most careful']];
+const OPEN_SITES=['wikem.org','ncbi.nlm.nih.gov','litfl.com','emcrit.org','aliem.com','rebelem.com','acep.org','aafp.org','merckmanuals.com'];
+const SITE_NAMES={'wikem.org':'WikEM','ncbi.nlm.nih.gov':'StatPearls (NCBI)','litfl.com':'LITFL','emcrit.org':'EMCrit','aliem.com':'ALiEM','rebelem.com':'REBEL EM','acep.org':'ACEP','aafp.org':'AAFP','merckmanuals.com':'Merck Manual'};
+async function anthropic(path,body){
+  const r=await fetch('https://api.anthropic.com/v1/'+path,{method:body?'POST':'GET',cache:'no-store',
+    headers:{'content-type':'application/json','x-api-key':AI.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('The API returned '+r.status));e.status=r.status;throw e}
+  return j}
+
+/* Your Tintinalli's: the PDF Core keeps in this browser ('core-books', key T). Errata extracts its text once into a local search index. */
+const TINT={printOff:45};
+function idbOpen(name,store){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(store))r.result.createObjectStore(store)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(name,store,key){const d=await idbOpen(name,store);return new Promise((res,rej)=>{const q=d.transaction(store).objectStore(store).get(key);q.onsuccess=()=>{d.close();res(q.result)};q.onerror=()=>{d.close();rej(q.error)}})}
+async function idbPut(name,store,key,val){const d=await idbOpen(name,store);return new Promise((res,rej)=>{const tx=d.transaction(store,'readwrite');tx.objectStore(store).put(val,key);tx.oncomplete=()=>{d.close();res()};tx.onerror=()=>{d.close();rej(tx.error)}})}
+const tintMeta=()=>{try{return(JSON.parse(localStorage.getItem('panacea.core.books')||'{}')||{}).T||null}catch(e){return null}};
+let TIDX=null,TIDXtried=false;
+async function loadIndex(){if(TIDX||TIDXtried)return TIDX;TIDXtried=true;try{TIDX=await idbGet('errata-ai','kv','tint')||null}catch(e){}return TIDX}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+let pdfjsP=null;
+function loadPdfjs(){return pdfjsP||(pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib){res();return}const sc=document.createElement('script');sc.src=PDFJS;
+  sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS.replace('pdf.min.js','pdf.worker.min.js');res()};sc.onerror=()=>{pdfjsP=null;rej(new Error('Couldn’t load the PDF reader. Check your connection.'))};document.head.appendChild(sc)}))}
+let building=null;
+async function buildIndex(onProg){if(building)return building;
+  return building=(async()=>{try{
+    let blob=null;try{blob=await idbGet('core-books','files','T')}catch(e){}
+    if(!blob)throw new Error('Tintinalli’s isn’t on this device. Link it in Core (or open a reading there so it downloads from sync), then come back.');
+    await loadPdfjs();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;const N=doc.numPages,pages=new Array(N);
+    for(let i=1;i<=N;i++){let t='';try{const tc=await(await doc.getPage(i)).getTextContent();t=tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' ').trim()}catch(e){}pages[i-1]=t;
+      if(onProg&&(i%10===0||i===N))onProg(i,N)}
+    const m=tintMeta()||{};TIDX={pages,n:N,shift:m.shift||0,name:m.name||'',size:blob.size||0,at:Date.now()};
+    try{await idbPut('errata-ai','kv','tint',TIDX)}catch(e){}
+    return TIDX}finally{building=null}})()}
+const STOP=new Set('the and for with without versus that this which what most next best patient patients from into than then when your are was were has have had not but who how why does did its also may can should would after before over under acute chronic syndrome disease disorder'.split(' '));
+const words=s=>[...new Set(String(s||'').toLowerCase().replace(/[^a-z0-9\s-]/g,' ').split(/[\s-]+/).filter(w=>w.length>2&&!STOP.has(w)))];
+function tintSearch(e,k=4){if(!TIDX)return[];const low=TIDX.low||(TIDX.low=TIDX.pages.map(p=>p.toLowerCase())),N=low.length;
+  const groups=[[words(e.topic),3],[words(e.correct),2],[words(vsOf(e)),1.2],[words(e.prompt),.8],[words(e.point),.6]];
+  const df={};for(const[ws]of groups)for(const w of ws)if(!(w in df)){let n=0;for(const p of low)if(p.includes(w))n++;df[w]=n}
+  const phr=tkey(e.topic);
+  const sc=low.map((p,i)=>{let s=0,hitTopic=0;
+    for(const[ws,wt]of groups)for(const w of ws){if(!df[w]||df[w]>N*.4)continue;let c=0,x=p.indexOf(w);while(x>=0&&c<15){c++;x=p.indexOf(w,x+w.length)}
+      if(c){s+=wt*(1+Math.log(c))*Math.log(1+N/df[w]);if(wt===3)hitTopic++}}
+    const tw=groups[0][0].length;if(tw)s*=.5+hitTopic/tw;if(phr.length>3&&p.includes(phr))s*=1.8;return[s,i]});
+  return sc.filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,k).sort((a,b)=>a[1]-b[1])
+    .map(([,i])=>({printed:i+1-TINT.printOff-(TIDX.shift||0),text:TIDX.pages[i].slice(0,7000)}))}
+
+const AI_SYSTEM=`You write emergency medicine board-review content (ABEM Qualifying Exam / in-training exam level) for a senior medical student who missed a practice question. You turn the miss into flashcard material.
+Sources, in this order:
+1. Excerpts from the user's own copy of Tintinalli's Emergency Medicine (9th ed.), given with printed page numbers. Prefer these.
+2. The web_search tool, limited to open EM references (WikEM, StatPearls, LITFL, EMCrit and similar), to fill gaps or confirm. Use it only when the excerpts don't cover something you need; 1 to 3 searches at most.
+Rules:
+- Paraphrase in your own words; never copy sentences from the sources.
+- Classic, testable findings only: exam-style presentations, buzzwords, key numbers and thresholds, the deciding test or treatment.
+- Each list item is one short line, 15 words or fewer, no trailing period. 3 to 7 items per list.
+- Pertinent positives: findings that point toward the correct diagnosis or answer.
+- Pertinent negatives: findings whose absence matters, or that would argue against it (phrase as "No ..." or "Absent ...").
+- Differentiating factors: specific to the thing the user confused it with; each line contrasts the two (e.g. "Posterior MI: upright T waves V1–V3; anterior ischemia: T inversions").
+- If the user's bottom line or answer looks wrong or incomplete, say so plainly in "check". Otherwise leave it empty.
+- If the topic isn't a diagnosis (a procedure, drug, or rule), adapt: positives = indications or key features, negatives = contraindications or what it isn't.
+Finish with ONLY a JSON object, no other text after it:
+{"point":"a sharpened bottom line, 30 words or fewer","pos":["..."],"neg":["..."],"vs":"what it was confused with (keep the user's if given)","diff":["..."],"check":"","sources":[{"label":"Tintinalli's p. 412","url":""},{"label":"WikEM: Posterior MI","url":"https://..."}]}`;
+
+function aiUserMsg(e,pages,tintNote){const c=CAT[e.cat];
+  const L=[`Missed question, logged in my own words:`,`Blueprint category: ${c?c.full:'(not set)'}`,`Topic: ${e.topic||'(not set)'}`];
+  if(e.prompt)L.push(`What it asked: ${e.prompt}`);if(e.correct)L.push(`Correct answer: ${e.correct}`);if(e.picked)L.push(`I picked: ${e.picked}`);
+  if(vsOf(e))L.push(`Confused it with: ${vsOf(e)}`);if(e.point)L.push(`My bottom line: ${e.point}`);if(e.why)L.push(`Why I missed it: ${WHYN[e.why]}`);
+  if(e.notes)L.push(`My notes: ${e.notes}`);
+  for(const[k,t]of[['pos','positives'],['neg','negatives'],['diff','differentiating factors']])if(lines(e[k]).length)L.push(`Pertinent ${t} I already have (keep what is right, improve or add): ${lines(e[k]).join('; ')}`);
+  L.push('');
+  if(pages.length)L.push('<tintinalli_excerpts>\n'+pages.map(p=>`<page printed="${p.printed}">\n${p.text}\n</page>`).join('\n')+'\n</tintinalli_excerpts>\nThese pages were found by keyword search and may be partly off-topic; use only what is relevant, and cite pages you actually used.');
+  else L.push(`(No Tintinalli's excerpts available${tintNote?': '+tintNote:''}. Rely on web search of the open references.)`);
+  return L.join('\n')}
+function parseDraft(txt){const m=txt.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);let raw=m?m[1]:null;
+  if(!raw){const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a>=0&&b>a)raw=txt.slice(a,b+1)}
+  let d=null;try{d=JSON.parse(raw)}catch(e){}if(!d)throw new Error('The AI reply couldn’t be read. Try again.');
+  const arr=x=>(Array.isArray(x)?x:lines(x)).map(s=>String(s).trim()).filter(Boolean);
+  return{point:String(d.point||'').trim(),pos:arr(d.pos),neg:arr(d.neg),vs:String(d.vs||'').trim(),diff:arr(d.diff),check:String(d.check||'').trim(),
+    sources:(Array.isArray(d.sources)?d.sources:[]).map(s=>typeof s==='string'?{label:s,url:''}:{label:String(s.label||s.title||s.url||'').trim(),url:String(s.url||'').trim()}).filter(s=>s.label)}}
+async function aiDraft(e,status){
+  if(!AI||!AI.key)throw new Error('Add your Anthropic API key in AI settings first.');
+  let pages=[],tintNote='';
+  try{await loadIndex();if(!TIDX){status&&status('Indexing your Tintinalli’s (one time on this device)…');await buildIndex((i,n)=>status&&status(`Indexing your Tintinalli’s: ${Math.round(i/n*100)}%`))}pages=tintSearch(e)}
+  catch(err){tintNote=err.message}
+  status&&status(pages.length?`Reading Tintinalli’s pp. ${pages.map(p=>p.printed).join(', ')} and checking open references…`:'Checking open references…');
+  const user={role:'user',content:aiUserMsg(e,pages,tintNote)};
+  const tool=v=>({type:v,name:'web_search',max_uses:3,allowed_domains:OPEN_SITES});
+  let tv='web_search_20260318',msgs=[user],resp=null,use={in:0,out:0,search:0},texts=[],cites=[];
+  for(let k=0;k<5;k++){
+    try{resp=await anthropic('messages',{model:AI.model||MODELS[0][0],max_tokens:4000,system:AI_SYSTEM,messages:msgs,tools:[tool(tv)]})}
+    catch(err){if(err.status===400&&tv!=='web_search_20250305'&&/tool|web_search|caller/i.test(err.message)){tv='web_search_20250305';k--;continue}throw err}
+    const u=resp.usage||{};use.in+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);use.out+=u.output_tokens||0;use.search+=(u.server_tool_use&&u.server_tool_use.web_search_requests)||0;
+    for(const b of resp.content||[])if(b.type==='text'){texts.push(b.text);for(const c of b.citations||[])if(c.url)cites.push({label:c.title||c.url,url:c.url})}
+    if(resp.stop_reason==='pause_turn'){msgs=[user,{role:'assistant',content:(msgs[1]?msgs[1].content:[]).concat(resp.content)}];continue}
+    break}
+  const d=parseDraft(texts.join('\n'));
+  const seen=new Set(),src=[];for(const s of d.sources.concat(cites)){const k=(s.url||s.label).toLowerCase();if(!seen.has(k)){seen.add(k);src.push(s)}}
+  d.sources=src.slice(0,6);d.use=use;d.pages=pages.map(p=>p.printed);return d}
+const srcLabel=s=>{if(s.label&&!/^https?:/.test(s.label))return s.label;try{const h=new URL(s.url).hostname.replace(/^www\./,'');return SITE_NAMES[h]||h}catch(e){return s.label||s.url}};
+
 /* ---------- shell ---------- */
 const HOME=`<a class="homebtn" href="../#curricula" aria-label="Back to Panacea" title="Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a>`;
 const hd=document.getElementById('hd'),tabsEl=document.getElementById('tabs'),app=document.getElementById('app');
 function route(){const h=location.hash.slice(1);
   if(h.startsWith('e/'))return{v:'edit',id:decodeURIComponent(h.slice(2))};
-  return{v:['list','map','review','guide'].includes(h)?h:'log'}}
+  return{v:['list','map','review','guide','ai'].includes(h)?h:'log'}}
 function shell(v){
-  hd.innerHTML=`${HOME}<h1>Errata</h1><span class="syncdot ${syncState}" id="syncdot" title="${esc(syncTitle())}"></span>`;
+  hd.innerHTML=`${HOME}<h1>Errata</h1><span class="syncdot ${syncState}" id="syncdot" title="${esc(syncTitle())}"></span><a class="hdbtn${v==='ai'?' on':''}" href="#ai" title="AI drafting settings">✦ AI${AI&&AI.key?'':' · off'}</a>`;
   const due=live().filter(isDue).length;
   const T=[['log','Log a miss'],['list','Misses'],['map','Content map'],['review','Review',due],['guide','Study guide']];
   tabsEl.innerHTML=T.map(([k,t,b])=>`<a href="#${k}" class="${v===k||(v==='edit'&&k==='list')?'cur':''}">${t}${b?`<span class="b">${b}</span>`:''}</a>`).join('');
 }
 function render(keep){const r=route();const y=window.scrollY;shell(r.v);
-  if(r.v==='edit')renderEdit(r.id);else if(r.v==='list')renderList();else if(r.v==='map')renderMap();else if(r.v==='review')renderReview();else if(r.v==='guide')renderGuide();else renderLog();
+  if(r.v==='edit')renderEdit(r.id);else if(r.v==='list')renderList();else if(r.v==='map')renderMap();else if(r.v==='review')renderReview();else if(r.v==='guide')renderGuide();else if(r.v==='ai')renderAI();else renderLog();
   window.scrollTo(0,keep?y:0)}
 let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 
@@ -324,7 +446,7 @@ let tT;function toast(m){const t=document.getElementById('toast');t.textContent=
 let F=null; // the form's live values for chips and segments
 const catOpts=sel=>`<option value="">Choose a blueprint category…</option>`+CATS.map(([n,full,,w])=>`<option value="${n}"${+sel===n?' selected':''}>${n}.0 ${esc(full)} · ${w}%</option>`).join('');
 function formHTML(e,isEdit){
-  F={src:e.src||S.src||'AMBOSS',why:e.why||'',id:e.id||null};
+  F={src:e.src||S.src||'AMBOSS',why:e.why||'',id:e.id||null,refs:(e.refs||[]).slice(),draft:null};
   const topics=[...new Set(live().map(x=>topicName(x)).filter(t=>t!=='Untitled'))].sort((a,b)=>a.localeCompare(b));
   return `<div class="row3">
     <div class="sg"><label class="f">Source</label><div class="seg" id="fsrc">${SOURCES.map(s=>`<button type="button" data-src="${esc(s)}" class="${F.src===s?'on':''}">${esc(s)}</button>`).join('')}</div></div>
@@ -357,6 +479,8 @@ function formHTML(e,isEdit){
     <label class="f" for="fdiff">Differentiating factors <span class="hint">(how to tell them apart; one per line)</span></label>
     <textarea id="fdiff">${esc(e.diff)}</textarea>
   </details>
+  <div class="aibar">${AI&&AI.key?`<button type="button" class="btn sm aibtn" data-a="draft">✦ Draft pertinents with AI</button><span class="aist" id="aist"></span>`:`<a class="linkbtn" href="#ai">✦ Set up AI drafting</a><span class="aist">from your Tintinalli’s and open EM references</span>`}</div>
+  <div id="fai"></div>${F.refs&&F.refs.length?`<div class="refs" id="frefs">Sources: ${F.refs.map(r=>r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(srcLabel(r))}</a>`:esc(srcLabel(r))).join(' · ')}</div>`:'<div class="refs" id="frefs"></div>'}
   <div class="err" id="ferr" hidden></div>`}
 function repHint(){const el=document.getElementById('frep');if(!el)return;
   const t=document.getElementById('ftopic').value;const prior=repeats({id:F.id,topic:t},live());
@@ -368,7 +492,7 @@ function readForm(){
   const v=id=>document.getElementById(id).value.trim();
   return{src:F.src,qid:v('fqid'),date:v('fdate')||today(),cat:+v('fcat')||0,topic:v('ftopic'),point:v('fpoint'),why:F.why,
     prompt:v('fprompt'),picked:v('fpicked'),correct:v('fcorrect'),notes:v('fnotes'),flag:document.getElementById('fflag').checked,
-    pos:v('fpos'),neg:v('fneg'),vs:v('fvs'),diff:v('fdiff')}}
+    pos:v('fpos'),neg:v('fneg'),vs:v('fvs'),diff:v('fdiff'),refs:F.refs||[],aiDraft:false}}
 function check(d){const er=document.getElementById('ferr');
   const miss=[!d.cat&&'a category',!d.point&&'the bottom line'].filter(Boolean);
   if(miss.length){er.textContent='Add '+miss.join(' and ')+'.';er.hidden=false;(document.getElementById(!d.cat?'fcat':'fpoint')).focus();return false}
@@ -389,7 +513,7 @@ function renderLog(){
 }
 function foot(){return `<div class="foot">Blueprint weights are ABEM’s Qualifying Exam content specifications (2022 EM Model). Write bottom lines in your own words; don’t paste question text from the question banks. ${SY?'Your log syncs to your other devices.':'Your log is saved on this device; turn on sync on the PANACEA home page to use it on your other devices too.'}</div>`}
 function row(e,tc){const n=tc[tkey(e.topic)]||1;const c=CAT[e.cat];
-  return `<button class="er" data-open="${esc(e.id)}"><div class="t"><b>${esc(topicName(e))}</b>${n>1?`<span class="tag rpt">×${n}</span>`:''}${e.flag?'<span class="tag fl">High-yield</span>':''}${mastered(e)?'<span class="tag ms">Mastered</span>':isDue(e)?'<span class="tag due">Due</span>':''}</div>
+  return `<button class="er" data-open="${esc(e.id)}"><div class="t"><b>${esc(topicName(e))}</b>${n>1?`<span class="tag rpt">×${n}</span>`:''}${e.flag?'<span class="tag fl">High-yield</span>':''}${e.aiDraft?'<span class="tag ai">AI draft</span>':''}${mastered(e)?'<span class="tag ms">Mastered</span>':isDue(e)?'<span class="tag due">Due</span>':''}</div>
   <div class="m">${c?esc(c.short):'No category'} · ${esc(e.src||'')}${e.qid?' #'+esc(e.qid):''} · ${esc(fmtDay(e.date))}${e.why?' · '+esc(WHYN[e.why]):''}</div>
   ${e.point?`<div class="p">${esc(e.point)}</div>`:''}</button>`}
 
@@ -398,6 +522,7 @@ function renderEdit(id){const e=S.e[id];
   if(!e||e.deleted){app.innerHTML=`<div class="empty">That entry isn’t here anymore. <a href="#list">Back to misses</a></div>`;return}
   const st=mastered(e)?'Mastered':`Review box ${(e.box||0)+1} of ${MASTER} · next ${e.due<=today()?'due now':fmtDay(e.due)}`;
   app.innerHTML=`<div class="card"><h2>Edit miss</h2>${formHTML(e,true)}
+   ${e.aiDraft&&e.aiCheck?`<div class="rep"><b>AI flagged:</b> ${esc(e.aiCheck)}</div>`:''}
    <div class="actions"><button class="btn primary" data-a="upd">Save changes</button><a class="btn" href="#list">Cancel</a></div></div>
    <div class="card"><div class="count" style="margin:0"><span>${esc(st)}${e.rev?` · reviewed ${e.rev}×`:''}</span><span class="btnrow">
     ${mastered(e)?'<button class="linkbtn" data-a="unmaster">Back into review</button>':'<button class="linkbtn" data-a="master">Mark mastered</button>'}
@@ -408,7 +533,7 @@ function renderEdit(id){const e=S.e[id];
 let LF={q:'',cat:'',why:'',src:'',st:''};
 function filtered(){const q=LF.q.toLowerCase();
   return live().filter(e=>(!LF.cat||e.cat==LF.cat)&&(!LF.why||e.why===LF.why)&&(!LF.src||e.src===LF.src)
-    &&(!LF.st||(LF.st==='active'&&!mastered(e))||(LF.st==='due'&&isDue(e))||(LF.st==='mastered'&&mastered(e))||(LF.st==='flag'&&e.flag)||(LF.st==='repeat'&&repeats(e,live()).length))
+    &&(!LF.st||(LF.st==='active'&&!mastered(e))||(LF.st==='due'&&isDue(e))||(LF.st==='mastered'&&mastered(e))||(LF.st==='flag'&&e.flag)||(LF.st==='ai'&&e.aiDraft)||(LF.st==='repeat'&&repeats(e,live()).length))
     &&(!q||[e.topic,e.point,e.prompt,e.notes,e.correct,e.picked,e.qid].join(' ').toLowerCase().includes(q)))}
 function renderList(){
   const L=live();
@@ -417,7 +542,7 @@ function renderList(){
    <select id="lcat" aria-label="Category"><option value="">All categories</option>${CATS.map(([n,,s])=>`<option value="${n}"${LF.cat==n?' selected':''}>${esc(s)}</option>`).join('')}</select>
    <select id="lwhy" aria-label="Why missed"><option value="">Any reason</option>${WHY.map(([k,t])=>`<option value="${k}"${LF.why===k?' selected':''}>${esc(t)}</option>`).join('')}</select>
    <select id="lsrc" aria-label="Source"><option value="">Any source</option>${SOURCES.map(s=>`<option${LF.src===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
-   <select id="lst" aria-label="Status">${[['','Any status'],['active','In review'],['due','Due now'],['repeat','Repeat topics'],['flag','High-yield'],['mastered','Mastered']].map(([k,t])=>`<option value="${k}"${LF.st===k?' selected':''}>${t}</option>`).join('')}</select>
+   <select id="lst" aria-label="Status">${[['','Any status'],['active','In review'],['due','Due now'],['repeat','Repeat topics'],['flag','High-yield'],['ai','AI drafts to check'],['mastered','Mastered']].map(([k,t])=>`<option value="${k}"${LF.st===k?' selected':''}>${t}</option>`).join('')}</select>
   </div><div id="lout"></div>`;
   listOut()}
 function listOut(){const r=filtered(),tc=topicCounts(live()),any=LF.q||LF.cat||LF.why||LF.src||LF.st;
@@ -509,6 +634,7 @@ function guideHTML(){const{list,gs}=guideData();
   ${Object.keys(wc).length?`<h2><span>Your miss patterns</span></h2><ul>${WHY.filter(([k])=>wc[k]).sort((a,b)=>wc[b[0]]-wc[a[0]]).map(([k,t,tip])=>`<li><b>${esc(t)}</b> (${wc[k]}): ${esc(tip)}</li>`).join('')}</ul>`:''}</div>`}
 function pertGuide(p){const r=[];if(p.pos.length)r.push(`<b>Points to it:</b> ${esc(p.pos.join('; '))}`);if(p.neg.length)r.push(`<b>Against it / absent:</b> ${esc(p.neg.join('; '))}`);
   for(const v of p.vs)r.push(`<b>${v.name?'vs '+esc(v.name):'Sets it apart'}:</b> ${esc(v.l.join('; '))}`);
+  if(r.length&&p.refs.length)r.push(`<span style="color:var(--muted)">Sources: ${esc(p.refs.map(srcLabel).join(' · '))}</span>`);
   return r.length?`<div class="pert">${r.map(x=>`<div>${x}</div>`).join('')}</div>`:''}
 function guideMD(){const{list,gs}=guideData();
   let s=`# ABEM Study Guide\n\n_From ${list.length} missed questions · ${scopeText()} · ${today()}_\n\n| Category | Exam | Misses |\n|---|---:|---:|\n`;
@@ -526,16 +652,17 @@ function ankiCards(){const{list}=guideData();const C=GO.cards;const out=[];
   const head=(c,t,q)=>`<div style="font-size:.8em;color:#5A6A7E">${c?ankiEsc(c.full):''}</div><b>${ankiEsc(t)}</b>${q?'<br><br>'+q:''}`;
   const ul=a=>`<ul style="display:inline-block;text-align:left;margin:0;padding-left:1.2em">${a.map(x=>`<li>${ankiEsc(x)}</li>`).join('')}</ul>`;
   const ask=t=>`<i style="color:#1D4ED0">${t}</i>`;
+  const refs=rs=>rs&&rs.length?`<div style="font-size:.7em;color:#5A6A7E;margin-top:12px">${rs.map(r=>r.url?`<a href="${esc(r.url)}">${ankiEsc(srcLabel(r))}</a>`:ankiEsc(srcLabel(r))).join(' · ')}</div>`:'';
   if(C.bl)for(const e of list){const c=CAT[e.cat];
     out.push({g:'errata-'+e.id,kind:'bl',f:head(c,topicName(e),e.prompt?ankiEsc(e.prompt):''),
-      b:`${ankiEsc(e.point)}${e.correct?'<br><br><b>Answer:</b> '+ankiEsc(e.correct):''}${e.notes?'<br><br><span style="font-size:.9em">'+ankiEsc(e.notes)+'</span>':''}`,tags:tagsFor(c,[e])})}
+      b:`${ankiEsc(e.point)}${e.correct?'<br><br><b>Answer:</b> '+ankiEsc(e.correct):''}${e.notes?'<br><br><span style="font-size:.9em">'+ankiEsc(e.notes)+'</span>':''}${refs(e.refs)}`,tags:tagsFor(c,[e])})}
   // one card per topic for positives, one for negatives, one per thing it was confused with; ids are stable so re-importing updates them
   const by={};for(const e of list){const k=tkey(e.topic);if(k)(by[k]||(by[k]=[])).push(e)}
   for(const[k,items]of Object.entries(by)){const c=CAT[items[0].cat],name=topicName(items[0]),p=pertOf(items),slug=k.replace(/[^a-z0-9]+/g,'_');
-    if(C.pert&&p.pos.length)out.push({g:'errata-pos-'+slug,kind:'pert',f:head(c,name,ask('Pertinent positives?')),b:ul(p.pos),tags:tagsFor(c,items)});
-    if(C.pert&&p.neg.length)out.push({g:'errata-neg-'+slug,kind:'pert',f:head(c,name,ask('Pertinent negatives?')),b:ul(p.neg),tags:tagsFor(c,items)});
+    if(C.pert&&p.pos.length)out.push({g:'errata-pos-'+slug,kind:'pert',f:head(c,name,ask('Pertinent positives?')),b:ul(p.pos)+refs(p.refs),tags:tagsFor(c,items)});
+    if(C.pert&&p.neg.length)out.push({g:'errata-neg-'+slug,kind:'pert',f:head(c,name,ask('Pertinent negatives?')),b:ul(p.neg)+refs(p.refs),tags:tagsFor(c,items)});
     if(C.diff)for(const v of p.vs)out.push({g:'errata-vs-'+slug+'-'+(tkey(v.name).replace(/[^a-z0-9]+/g,'_')||'x'),kind:'diff',
-      f:head(c,v.name?`${name} vs ${v.name}`:name,ask(v.name?'What tells them apart?':'What sets it apart?')),b:ul(v.l),tags:tagsFor(c,items)})}
+      f:head(c,v.name?`${name} vs ${v.name}`:name,ask(v.name?'What tells them apart?':'What sets it apart?')),b:ul(v.l)+refs(p.refs),tags:tagsFor(c,items)})}
   return out}
 function ankiTxt(){const lines=['#separator:tab','#html:true','#notetype:Basic','#deck:EM Board Review::Errata','#guid column:1','#tags column:4'];
   for(const x of ankiCards())lines.push([x.g,x.f,x.b,x.tags].join('\t'));
@@ -563,12 +690,75 @@ function renderGuide(){
     <button class="btn" data-a="csv">Spreadsheet (.csv)</button>
     <button class="btn" data-a="backup">Back up log (.json)</button>
    </div>
+   <div id="bulk" class="bulk"></div>
    <p class="foot" style="margin-top:10px">Anki: File → Import the .txt; it makes Basic cards in <i>EM Board Review::Errata</i>, tagged by blueprint category. Pertinent and differentiating cards are one per topic, pooled across every miss of that topic. Each card keeps the same ID, so importing again later updates your cards instead of duplicating them. The backup restores here on any device: <label class="linkbtn filebtn" style="display:inline">Restore from backup<input type="file" id="restore" accept=".json,application/json"></label></p></div>
   <div id="gout">${n?guideHTML():'<div class="card empty">Log misses and your study guide builds itself here.</div>'}</div>`;countCards()}
 function countCards(){const c=cardCount(),el=document.getElementById('gcount');if(!el)return;
   el.textContent=c.all?`${c.all} card${c.all>1?'s':''}: ${c.bl} bottom-line, ${c.pert} pertinent, ${c.diff} differentiating.`+(GO.cards.pert&&!c.pert||GO.cards.diff&&!c.diff?' Add pertinents to a miss (under “Pertinents for Anki cards”) to get the others.':''):'No cards in this scope.';
-  document.getElementById('ankibtn').textContent=`Anki cards (${c.all})`}
+  document.getElementById('ankibtn').textContent=`Anki cards (${c.all})`;bulkUI()}
 function guideRefresh(){document.getElementById('gout').innerHTML=guideHTML();countCards()}
+
+/* ---------- AI: the draft panel in the form ---------- */
+function showDraft(d){const el=document.getElementById('fai');if(!el)return;F.draft=d;
+  const L=(t,a)=>a.length?`<h4>${t}</h4><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  el.innerHTML=`<div class="aip">${d.check?`<div class="rep" style="margin:0 0 10px"><b>Check this:</b> ${esc(d.check)}</div>`:''}
+   ${d.point?`<h4>Suggested bottom line</h4><div>${esc(d.point)}</div>`:''}
+   ${L('Pertinent positives',d.pos)}${L('Pertinent negatives',d.neg)}${L(d.vs?'vs '+d.vs:'Differentiating factors',d.diff)}
+   ${d.sources.length?`<h4>Sources</h4><div>${d.sources.map(r=>r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(srcLabel(r))}</a>`:esc(srcLabel(r))).join(' · ')}</div>`:''}
+   <div class="btnrow"><button type="button" class="btn sm primary" data-a="dadd">Add to my pertinents</button><button type="button" class="btn sm" data-a="drep">Replace them</button>
+   ${d.point?'<button type="button" class="btn sm" data-a="dpoint">Use this bottom line</button>':''}<button type="button" class="linkbtn" data-a="dno">Discard</button></div>
+   <div class="use">${d.pages.length?`Tintinalli’s pp. ${d.pages.join(', ')} searched · `:''}${d.use.search} web search${d.use.search===1?'':'es'} · ${d.use.in.toLocaleString()} tokens in, ${d.use.out.toLocaleString()} out. Nothing is saved until you press Save.</div></div>`}
+function applyDraft(mode){const d=F.draft;if(!d)return;
+  const set=(id,arr)=>{const el=document.getElementById(id);el.value=(mode==='rep'?arr:unionLines(el.value,arr.join('\n'))).join('\n')};
+  set('fpos',d.pos);set('fneg',d.neg);set('fdiff',d.diff);
+  const vs=document.getElementById('fvs');if(d.vs&&(!vs.value||mode==='rep'))vs.value=d.vs;
+  const seen=new Set((mode==='rep'?[]:F.refs).map(r=>(r.url||r.label).toLowerCase()));F.refs=mode==='rep'?[]:F.refs.slice();
+  for(const r of d.sources){const k=(r.url||r.label).toLowerCase();if(!seen.has(k)){seen.add(k);F.refs.push(r)}}
+  document.getElementById('frefs').innerHTML=F.refs.length?'Sources: '+F.refs.map(r=>r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(srcLabel(r))}</a>`:esc(srcLabel(r))).join(' · '):'';
+  document.querySelectorAll('#app details.more')[1].open=true;
+  document.getElementById('fai').innerHTML='';F.draft=null;toast('Added. Edit as you like, then Save.')}
+
+/* ---------- AI: draft every miss in the study-guide scope that has no pertinents yet ---------- */
+let BULK={run:false,stop:false,i:0,n:0,err:'',done:0};
+const needsDraft=e=>!lines(e.pos).length&&!lines(e.neg).length&&!lines(e.diff).length;
+function bulkUI(){const el=document.getElementById('bulk');if(!el)return;
+  if(!AI||!AI.key){el.innerHTML=`<p class="foot" style="margin:0">✦ <a href="#ai">Set up AI drafting</a> to fill in pertinents from your Tintinalli’s and open EM references.</p>`;return}
+  const todo=guideData().list.filter(needsDraft);
+  if(BULK.run){el.innerHTML=`<div class="aist">Drafting ${BULK.i+1} of ${BULK.n}…</div><div class="bar"><i style="width:${BULK.i/BULK.n*100}%"></i></div><button class="linkbtn bad" data-a="bstop">Stop after this one</button>`;return}
+  el.innerHTML=(BULK.done||BULK.err?`<p class="foot" style="margin:0 0 6px">${BULK.done?`Drafted ${BULK.done}. They’re tagged “AI draft” in Misses until you open and save each one. `:''}${BULK.err?`<span style="color:var(--warn)">${esc(BULK.err)}</span>`:''}</p>`:'')+
+   (todo.length?`<button class="btn sm aibtn" data-a="bulk">✦ Draft pertinents for ${todo.length} miss${todo.length>1?'es':''} without them</button>`:'')}
+async function runBulk(){const ids=guideData().list.filter(needsDraft).map(e=>e.id);if(!ids.length)return;
+  BULK={run:true,stop:false,i:0,n:ids.length,err:'',done:0};bulkUI();
+  for(;BULK.i<ids.length&&!BULK.stop;BULK.i++){bulkUI();const e=S.e[ids[BULK.i]];if(!e||e.deleted||!needsDraft(e))continue;
+    try{const d=await aiDraft(e);const x=S.e[e.id];if(!x||!needsDraft(x))continue;
+      Object.assign(x,{pos:d.pos.join('\n'),neg:d.neg.join('\n'),diff:d.diff.join('\n'),vs:x.vs||d.vs,refs:d.sources,aiDraft:true,aiCheck:d.check||'',ts:Date.now()});save();BULK.done++}
+    catch(err){BULK.err=err.status===401?'The API key wasn’t accepted.':err.message;if(err.status===401||err.status===429||err.status===400)break}}
+  BULK.run=false;if(route().v==='guide')guideRefresh()}
+
+/* ---------- AI settings ---------- */
+let AIst={msg:'',bad:false,busy:false,prog:''};
+async function renderAI(){
+  await loadIndex();const meta=tintMeta();let onDevice=false;try{onDevice=!!(await idbGet('core-books','files','T'))}catch(e){}
+  if(route().v!=='ai')return;
+  const stale=TIDX&&meta&&TIDX.name&&meta.name&&TIDX.name!==meta.name;
+  app.innerHTML=`<div class="card"><h2>AI drafting</h2>
+   <p style="margin:0 0 10px;color:#33475B;font-size:.95rem">“Draft pertinents with AI” on a miss searches your Tintinalli’s for the topic, checks open EM references when it needs to, and suggests pertinent positives, negatives, differentiating factors and a sharper bottom line, with sources. You review every suggestion before it’s saved.</p>
+   <label class="f" for="aikey">Anthropic API key</label><input type="password" id="aikey" placeholder="${AI&&AI.key?'Saved on this device (sk-ant-…'+esc(AI.key.slice(-4))+')':'sk-ant-…'}" autocomplete="off">
+   <label class="f" for="aimodel">Model</label><select id="aimodel">${MODELS.map(([k,t])=>`<option value="${k}"${(AI&&AI.model||MODELS[0][0])===k?' selected':''}>${t}</option>`).join('')}</select>
+   ${AIst.msg?`<div class="${AIst.bad?'err':'ok'}" style="margin-top:8px">${esc(AIst.msg)}</div>`:''}
+   <div class="actions"><button class="btn primary" data-a="aisave"${AIst.busy?' disabled':''}>${AIst.busy?'Checking…':AI&&AI.key?'Save and test':'Save and test key'}</button>${AI&&AI.key?'<button class="btn bad" data-a="aidel">Remove key</button>':''}</div>
+   <details class="more"><summary>How to get a key</summary><ol style="margin:6px 0 0;padding-left:20px;font-size:.92rem;color:#33475B">
+    <li>Go to console.anthropic.com and sign in (separate from your Claude subscription; usage is billed per request).</li>
+    <li>Settings → Billing: add credit, and set a monthly spend limit under Limits.</li>
+    <li>Settings → API keys → Create key. Paste it here, on each device you want to draft from.</li></ol></details>
+   <p class="foot" style="margin-top:12px">The key stays in this browser only: it isn’t synced or sent anywhere except Anthropic. The site’s code is public but your key is not in it. Each draft shows its token and search use; web searches are billed by Anthropic on top of tokens.</p></div>
+  <div class="card"><h2>Your Tintinalli’s</h2>
+   ${TIDX?`<p style="margin:0 0 8px">Search index ready: ${TIDX.n.toLocaleString()} pages${TIDX.at?`, built ${esc(new Date(TIDX.at).toLocaleDateString())}`:''}.${stale?' <span style="color:var(--warn)">Core has a different PDF linked now; rebuild.</span>':''}</p>`
+    :onDevice?`<p style="margin:0 0 8px">Your PDF is on this device. Build the search index once (a minute or two; keep this page open). It also builds itself the first time you draft.</p>`
+    :`<p style="margin:0 0 8px;color:var(--muted)">Tintinalli’s isn’t on this device yet. Link it in <a href="../core/#books">Core</a> (or, with sync on, open any reading there so it downloads), then build the index here. Until then, drafts use open references only.</p>`}
+   ${AIst.prog?`<div class="aist">${esc(AIst.prog)}</div>`:''}
+   ${onDevice?`<button class="btn sm" data-a="tidx"${building?' disabled':''}>${TIDX?'Rebuild index':'Build index'}</button>`:''}
+   <p class="foot" style="margin-top:12px">Only the few pages that match a miss are sent with that draft. Open references it may search: ${OPEN_SITES.map(s=>esc(SITE_NAMES[s]||s)).join(', ')}.</p></div>`}
 
 /* ---------- events ---------- */
 app.addEventListener('click',e=>{
@@ -582,7 +772,7 @@ app.addEventListener('click',e=>{
     {const pr=repeats({id:null,topic:d.topic},live());if(pr.length)d.topic=topicName(pr[pr.length-1])} // keep the first spelling of a repeat topic
     S.e[id]={id,created:now,ts:now,...d,box:0,due:addDays(d.date>today()?d.date:today(),1),rev:0};S.src=d.src;save();
     const n=repeats(S.e[id],live()).length;toast(n?`Saved. ${topicName(S.e[id])}: missed ${n+1}× now.`:'Saved.');render();document.getElementById('fcat').focus({preventScroll:true});return}
-  if(a==='upd'){const id=F.id,d=readForm();if(!check(d))return;Object.assign(S.e[id],d,{ts:Date.now()});save();toast('Saved.');history.back();return}
+  if(a==='upd'){const id=F.id,d=readForm();if(!check(d))return;Object.assign(S.e[id],d,{aiCheck:'',ts:Date.now()});save();toast('Saved.');history.back();return}
   if(a==='del'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}
     const id=F.id;S.e[id]={id,deleted:true,ts:Date.now()};save();toast('Deleted.');location.hash='list';return}
   if(a==='master'||a==='unmaster'){const x=S.e[F.id];x.box=a==='master'?MASTER:0;x.due=addDays(today(),1);x.ts=Date.now();save();render(true);return}
@@ -590,6 +780,23 @@ app.addEventListener('click',e=>{
     const fill=(id,arr)=>{const el=document.getElementById(id);el.value=unionLines(el.value,arr.join('\n')).join('\n')};
     fill('fpos',p.pos);fill('fneg',p.neg);if(p.vs.length){const v=p.vs[0];if(!document.getElementById('fvs').value)document.getElementById('fvs').value=v.name;fill('fdiff',v.l)}
     b.closest('form,.card').querySelectorAll('details.more')[1].open=true;toast('Earlier pertinents added; edit as needed.');return}
+  if(a==='draft'){const d0=readForm();if(!d0.topic&&!d0.point&&!d0.correct){toast('Add a topic (or the correct answer) first.');return}
+    const st=document.getElementById('aist');b.disabled=true;const set=m=>{if(st)st.textContent=m};
+    aiDraft({...d0,id:F.id},set).then(d=>{set('');showDraft(d)}).catch(err=>{set('');toast(err.status===401?'The API key wasn’t accepted. Check AI settings.':err.message||'The draft failed.')}).finally(()=>{b.disabled=false});return}
+  if(a==='dadd'||a==='drep'){applyDraft(a==='drep'?'rep':'add');return}
+  if(a==='dpoint'){if(!F.draft)return;document.getElementById('fpoint').value=F.draft.point;b.remove();toast('Bottom line replaced.');return}
+  if(a==='dno'){document.getElementById('fai').innerHTML='';F.draft=null;return}
+  if(a==='bulk'){runBulk();return}
+  if(a==='bstop'){BULK.stop=true;b.textContent='Stopping…';return}
+  if(a==='aisave'){const k=document.getElementById('aikey').value.trim(),model=document.getElementById('aimodel').value;const prev=AI;
+    AI={key:k||(prev&&prev.key)||'',model};if(!AI.key){AIst={msg:'Paste your API key.',bad:true};renderAI();return}
+    AIst={busy:true};renderAI();
+    anthropic('models/'+model).then(()=>{localStorage.setItem(AIKEY,JSON.stringify(AI));AIst={msg:'Key works. Saved on this device.'}})
+     .catch(err=>{AI=prev;AIst={msg:err.status===401?'Anthropic didn’t accept that key.':err.status===404?'That model isn’t available to this key.':'Couldn’t reach Anthropic: '+err.message,bad:true}})
+     .finally(()=>{AIst.busy=false;render()});return}
+  if(a==='aidel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to remove';return}localStorage.removeItem(AIKEY);AI=null;AIst={msg:'Key removed from this device.'};render();return}
+  if(a==='tidx'){b.disabled=true;AIst.prog='Starting…';buildIndex((i,n)=>{AIst.prog=`Indexing: ${i.toLocaleString()} of ${n.toLocaleString()} pages`;const el=document.querySelector('#app .aist');if(el)el.textContent=AIst.prog})
+     .then(()=>{AIst.prog='Index built.';toast('Tintinalli’s indexed.')}).catch(err=>{AIst.prog=err.message}).finally(()=>{if(route().v==='ai')renderAI()});return}
   if(a==='clearf'){LF={q:'',cat:'',why:'',src:'',st:''};renderList();return}
   if(a==='show'){RV.show=true;render(true);return}
   if(a==='got'||a==='again'){grade(a==='got');return}
