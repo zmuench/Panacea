@@ -7,12 +7,9 @@
 <meta name="apple-mobile-web-app-title" content="Errata">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="color-scheme" content="light only">
-<meta name="theme-color" content="#EBEFF2">
+<meta name="theme-color" content="#1E3550">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Errata</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* Errata: a log of missed AMBOSS and Rosh Review questions for ABEM prep, sorted into the EM Model blueprint,
    with a content map, spaced review, and a study guide / Anki / CSV export. Palette and type match the PANACEA curricula. */
@@ -829,5 +826,78 @@ if(location.hash&&location.hash!=='#log')history.replaceState(null,'',location.p
 window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash!=='#log'){history.replaceState(null,'',location.pathname+location.search+'#log');render()}});
 render();
 </script>
+<link rel="stylesheet" href="../ehr.css">
+<style>
+/* Errata in the PANACEA EHR look (same as the muench.md index): blue section bands, flat tabs with an orange marker,
+   square panels, zebra rows. ehr.css above sets the palette, type, buttons, chips and fields. */
+body{font-size:14px!important;line-height:1.4}
+main.wrap{max-width:960px;padding-top:10px}
+.wrap{max-width:960px}
+header.top{position:sticky;top:0}
+.hd{min-height:42px;gap:8px}
+.hd h1{font-size:1.05rem!important}
+.hdbtn{border-radius:3px;border:1px solid #9FB0C1;background:linear-gradient(#FFFFFF,#E6EBF0);color:var(--ink);font-size:12px;padding:3px 10px}
+.hdbtn.on{background:linear-gradient(#2E70B8,#1F5FA8);border-color:#1A4F8C;color:#fff}
+nav.tabs{gap:2px;padding:0;margin:0 -16px;padding:0 16px;background:#E7ECF1;border-top:1px solid var(--line)}
+nav.tabs a{border-radius:0;padding:8px 14px;color:#2B3B4C;font-size:13px;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs a:hover{background:#F3F6F9;color:var(--ink)}
+nav.tabs a.cur{background:#fff;color:var(--ink);font-weight:700;border-bottom-color:var(--ehr-mark);box-shadow:0 0 0 1px var(--line)}
+nav.tabs .b{background:var(--ehr-band2);border-radius:999px}
+nav.tabs a.cur .b{background:var(--ehr-mark);color:#fff}
+.card{padding:12px 14px}
+.card>h2:first-child{background:linear-gradient(var(--ehr-band),var(--ehr-band2));color:#fff;margin:-12px -14px 12px;padding:6px 12px;font-size:13.5px;border-radius:2px 2px 0 0}
+.eyebrow{background:linear-gradient(var(--ehr-band),var(--ehr-band2));color:#fff;margin:14px 0 0;padding:5px 10px;font-size:13px;letter-spacing:0;text-transform:none;border-radius:3px 3px 0 0}
+.eyebrow+.list,.eyebrow+.card{border-top:0;border-radius:0 0 3px 3px!important}
+.list,.stat,.fc,.guide,.aip,.rep,.seg,.prog,.search,details.unit{border-radius:3px!important}
+.list .er:nth-child(even){background:#F7F9FB}
+.er{padding:8px 12px}
+.er:hover,.list .er:nth-child(even):hover{background:#E6F0FA}
+.er .t b{color:var(--link,#0B5CAD);font-size:14px}
+.er .p{font-size:13px}
+.tag{border-radius:2px}
+.stats{gap:6px}
+.stat{padding:6px 10px;border-color:var(--line)}
+.stat b{font-size:1.2rem;color:var(--ehr-band2)}
+.stat span{font-size:10.5px;letter-spacing:.08em}
+.mhead{background:#EEF2F5;font-size:11px;letter-spacing:.04em}
+.mrow>summary{padding:7px 12px}
+.mrow:nth-child(odd)>summary{background:#F7F9FB}
+.mrow>summary:hover{background:#E6F0FA}
+.mrow .nm{font-size:13.5px}
+.mrow .bar{height:5px;border-radius:0}
+.mrow .bar i{border-radius:0}
+.hbar .tr,.hbar .tr i{border-radius:0}
+label.f{font-size:12px;color:#33475B;margin:10px 0 3px}
+input[type=password]{border-radius:2px!important;background:#FFFDE8!important;border:1px solid var(--line)!important}
+input[type=text],input[type=date],input[type=search],input[type=password],select,textarea{font-size:14px;padding:6px 9px}
+@media (max-width:760px){input[type=text],input[type=date],input[type=search],input[type=password],select,textarea{font-size:16px}}
+textarea{min-height:64px}
+.btn{min-height:34px;padding:6px 14px;font-size:13px}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
+@media (pointer:coarse){.btn{min-height:42px}}
+.seg button{min-height:34px;padding:6px 12px;font-size:13px}
+.seg button.on{background:var(--accent)}
+.chip{font-size:12.5px;min-height:30px;padding:4px 10px}
+.btn.good{background:linear-gradient(#2E8A5C,#1D6E49)!important;border-color:#17583A!important;color:#fff!important}
+.btn.bad{color:#B3261E!important}
+.revbtns .btn{min-height:40px}
+.aibtn{border:1px solid #9FB0C1!important;background:linear-gradient(#FFFFFF,#E3ECF5)!important;color:var(--ehr-band2)!important}
+.aip{background:#F5F8FB;border-color:var(--line)}
+.aip h4{color:var(--ehr-band2)}
+.rep{background:#FFF7D6;border-color:#E9D27A}
+.fc{padding:14px 16px;gap:8px}
+.fc .cat{color:var(--ehr-band2)}
+.fc h2{font-size:1.3rem}
+.fc .bl{border-radius:2px;border-left:3px solid var(--accent)}
+.guide{border-radius:3px;padding:22px 26px}
+.guide h2{border-bottom-color:var(--ehr-band2);color:var(--ehr-title)}
+.guide .pert{border-radius:0}
+.foot{font-size:12px}
+.linkbtn{color:#0B5CAD;font-size:13px}
+.toast{border-radius:3px}
+@media print{.ehr-title{display:none!important}.guide h2{color:#000}}
+</style>
+<script src="../ehr.js"></script>
+<script>/* Errata lives under Curricula on the index */ {const m=document.querySelector('.ehr-title a.ehr-menu');if(m)m.href='../#curricula'}</script>
 </body>
 </html>
