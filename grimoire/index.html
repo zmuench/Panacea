@@ -8,158 +8,153 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="color-scheme" content="light only">
-<meta name="theme-color" content="#22304a">
+<meta name="theme-color" content="#18251f">
 <title>Emergency Medicine Grimoire</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Grimoire: emergency medicine told as a book of spells, on a pixel-art parchment scroll in an isometric room. */
+/* Grimoire: emergency medicine told as a book of spells, on an unrolling parchment scroll. */
 :root{
-  --paper:#f3e2b3;--ink:#3b2a14;--ink-strong:#2e1f0c;--ink-soft:#6a4a22;--rubric:#7a4e1f;
-  --wood:#a8693a;--wood-hi:#d0925a;--wood-lo:#6e4220;--edge:#4a3016;
-  --floorA:#93b6d2;--floorB:#82a6c4;--floorLine:#6c91b2;
-  --night:#22304a;--void:#0e1522;--gold:#ffd75e;--gold-lo:#d79b1c;--gold-hi:#fff1a8;
-  --blue:#2f5f9e;--blue-soft:#dce9f7;--red:#9e2f2f;--red-soft:#f6dcd3;
+  --ground:#18251f;--gold:#c9a24a;--cream:#f1e4c4;--paper:#f4e6c3;
+  --ink:#33261a;--ink-strong:#241a10;--ink-soft:#6b5236;--rubric:#a8432a;--hair:#c9a87a;
+  --blue:#20385a;--rose:#f4ddd0;--rose-ink:#4a1c10;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--floorB)}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:"Pixelify Sans",system-ui,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}
-a{color:var(--blue)}a:hover{color:#1d3f6e}
-.pixel{font-family:"Press Start 2P",monospace}
-.px{clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px),0 8px,4px 8px,4px 4px,8px 4px)}
+html{background:var(--ground)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;position:relative;overflow-x:hidden;background:var(--ground);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;-webkit-text-size-adjust:100%}
+a{color:var(--rubric)}a:hover{color:#7d2e1b}
+.rings{position:absolute;left:50%;top:120px;width:1300px;height:1300px;transform:translateX(-50%);opacity:.45;pointer-events:none}
+.sans{font-family:Inter,system-ui,sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 
-/* top bar */
-header{background:var(--night);border-bottom:4px solid var(--void);box-shadow:inset 0 -4px 0 #31446a;padding-top:env(safe-area-inset-top,0px)}
-header nav{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--gold)}
-.brand span{font-size:12px;letter-spacing:1px;line-height:1.5}
-.btn{display:inline-block;font-family:"Press Start 2P",monospace;font-size:10px;text-decoration:none;padding:12px 14px;border:0;cursor:pointer;color:#e8eefa;background:#3a5280;box-shadow:inset 0 -4px 0 #26375a,inset 0 4px 0 #5272aa}
-.btn:hover{color:#fff;background:#44609a}
-.btn.gold{color:#1b2433;background:var(--gold);box-shadow:inset 0 -4px 0 var(--gold-lo),inset 0 4px 0 var(--gold-hi)}
-.btn.gold:hover{color:#1b2433;background:#ffe07e}
-.btn.light{color:#1b2433;background:#fff;box-shadow:inset 0 -4px 0 #b9c6d8}
+header{position:relative;border-bottom:1px solid rgba(201,162,74,.35);padding-top:env(safe-area-inset-top,0px)}
+header nav{max-width:1180px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--cream)}
+.brand span{font-family:Fraunces,serif;font-style:italic;font-size:22px}
+.btn{display:inline-block;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:12px 20px;border-radius:999px;color:var(--cream);border:1px solid rgba(241,228,196,.4)}
+.btn:hover{color:#fff;border-color:rgba(241,228,196,.8)}
+.btn.gold{color:var(--ground);background:var(--gold);border-color:var(--gold)}
+.btn.gold:hover{color:var(--ground);background:#d8b35c}
 .btn:focus-visible,.toc a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
-/* room */
-main{position:relative;flex-grow:1;overflow:hidden;padding:56px 20px 88px}
-.floor{position:absolute;inset:0;width:100%;height:100%}
-.scroll{position:relative;max-width:820px;margin:0 auto;filter:drop-shadow(12px 12px 0 rgba(14,21,34,.38))}
-.roll{position:relative;z-index:1;background:var(--edge);padding:4px;margin:0 -22px}
-.roll>div{height:46px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#fff4d1 0 6px,var(--paper) 6px 20px,#e2c486 20px 30px,#c9a565 30px 38px,#a8834a 38px)}
-.spiral{width:28px;height:28px;border:4px solid var(--rubric);background:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 rgba(74,48,22,.45)}
-.spiral i{width:12px;height:12px;border:4px solid var(--wood);background:var(--rubric)}
-.curl{position:relative;z-index:1;background:var(--edge);padding:4px;margin:-4px -10px 0}
-.curl>div{height:24px;background:linear-gradient(#a8834a 0 5px,#e2c486 5px 10px,#fff4d1 10px 15px,var(--paper) 15px 20px,#c9a565 20px)}
-.sheet{background:var(--edge);padding:4px;margin-top:-4px}
-article{background-color:var(--paper);padding:52px 68px 60px;min-height:360px;
-  background-image:radial-gradient(rgba(140,95,40,.22) 1.5px,transparent 2px),radial-gradient(rgba(140,95,40,.16) 2px,transparent 2.5px);
-  background-size:37px 41px,53px 47px;background-position:0 0,11px 19px;
-  box-shadow:inset 0 14px 0 rgba(120,80,30,.16),inset 6px 6px 0 rgba(255,250,225,.7),inset -6px -6px 0 rgba(150,105,45,.28)}
+main{position:relative;flex-grow:1;padding:64px 20px 96px}
+.scroll{max-width:800px;margin:0 auto}
+.roll{position:relative;z-index:2;margin:0 -30px;height:50px;border-radius:25px;background:linear-gradient(180deg,#fff6dd 0%,#f1dcab 30%,#dcbd80 62%,#b38d52 100%);box-shadow:0 10px 18px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:space-between}
+article{position:relative;z-index:1;margin-top:-18px;padding:72px 80px 76px;border-radius:4px;background-color:var(--paper);
+  background-image:radial-gradient(ellipse at 20% 10%,rgba(255,250,232,.7),transparent 55%),radial-gradient(ellipse at 85% 90%,rgba(196,160,98,.22),transparent 60%);
+  box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 22px 22px -14px rgba(120,84,36,.28)}
+.curl{position:relative;margin:-10px 6px 0;height:30px;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#8a6a3c 0%,#c9a56a 35%,#f3e1b4 70%,#e2c88f 100%);box-shadow:0 14px 22px rgba(0,0,0,.3)}
 
-/* type */
-.kicker{margin:0 0 16px;font-family:"Press Start 2P",monospace;font-size:10px;letter-spacing:1px;line-height:1.8;color:var(--rubric)}
-h1{margin:0;font-size:50px;line-height:1.05;font-weight:700;color:var(--ink-strong)}
-.sub{margin:14px 0 0;font-size:22px;line-height:1.4;color:var(--ink-soft)}
-.rule{height:8px;margin:30px 0;background:repeating-linear-gradient(90deg,var(--wood) 0 8px,transparent 8px 16px)}
-h2{margin:40px 0 12px;font-size:30px;font-weight:700;color:var(--ink-strong)}
-h2 small{display:block;font-family:"Press Start 2P",monospace;font-size:9px;letter-spacing:1px;color:var(--rubric);margin-bottom:10px;font-weight:400}
-h3{margin:26px 0 8px;font-size:22px;font-weight:700;color:var(--ink-strong)}
-p,li{font-size:20px;line-height:1.6}
-p{margin:0 0 18px}
-.drop{float:left;margin:6px 14px 0 0;padding:14px 14px 12px;background:var(--wood);color:#fff4d1;font-family:"Press Start 2P",monospace;font-size:30px;line-height:1;box-shadow:inset 0 -5px 0 var(--wood-lo),inset 0 5px 0 var(--wood-hi)}
-ul.runes{margin:0 0 20px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-ul.runes li{display:flex;gap:14px;align-items:baseline}
-ul.runes li::before{content:"";width:10px;height:10px;background:var(--wood);flex-shrink:0;box-shadow:2px 2px 0 var(--edge);transform:translateY(-2px)}
-.box{padding:4px;margin:26px 0}
-.box>div{padding:18px 24px}
-.box>div p:last-child,.box>div ul:last-child{margin-bottom:0}
-.box .label{font-family:"Press Start 2P",monospace;font-size:10px;letter-spacing:1px;margin:0 0 10px;line-height:1.6}
-.incant{background:var(--blue)}.incant>div{background:var(--blue-soft);color:#1d3358;box-shadow:inset 4px 4px 0 #fff,inset -4px -4px 0 #b3cbe6}
-.incant .label{color:var(--blue)}
-.omen{background:var(--red)}.omen>div{background:var(--red-soft);color:#4a1414;box-shadow:inset 4px 4px 0 #fff3ee,inset -4px -4px 0 #e6b9ab}
-.omen .label{color:var(--red)}
-.ward{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:start;margin:0 0 6px}
-.ward .sig{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--wood);color:#fff4d1;font-family:"Press Start 2P",monospace;font-size:16px;box-shadow:inset 0 -4px 0 var(--wood-lo),inset 0 4px 0 var(--wood-hi);margin-top:4px}
-.ward h3{margin-top:6px}
-.sources{font-size:16px;line-height:1.5;color:var(--ink-soft)}
-.end{display:flex;justify-content:center;gap:8px;margin-top:40px}
-.end i{width:8px;height:8px;background:var(--wood)}.end i:nth-child(2){background:var(--edge)}
+.kicker{margin:0 0 18px;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--rubric)}
+h1{margin:0;font-family:Fraunces,serif;font-size:60px;line-height:1.02;font-weight:600;letter-spacing:-.015em;color:var(--ink-strong)}
+.sub{margin:18px 0 0;font-family:Fraunces,serif;font-style:italic;font-size:23px;line-height:1.4;color:var(--ink-soft)}
+.rule{display:flex;align-items:center;gap:14px;margin:36px 0}
+.rule::before,.rule::after{content:"";flex-grow:1;height:1px;background:var(--hair)}
+.rule{--d:0}.rule{background:none}
+.rule::before{margin-right:0}
+.rule{position:relative}
+.rule>i{width:9px;height:9px;background:var(--rubric);transform:rotate(45deg)}
+h2{margin:44px 0 14px;font-family:Fraunces,serif;font-size:32px;font-weight:600;color:var(--ink-strong)}
+h2 small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--rubric);margin-bottom:8px}
+h3{margin:4px 0 6px;font-family:Fraunces,serif;font-size:24px;font-weight:600;color:var(--ink-strong)}
+p,li{font-size:20px;line-height:1.7}
+p{margin:0 0 20px}
+.drop{float:left;font-family:Fraunces,serif;font-size:82px;line-height:.8;margin:8px 12px 0 0;color:var(--rubric)}
+ul.runes{margin:0 0 20px;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+ul.runes li::marker{color:var(--rubric)}
+.ward{display:grid;grid-template-columns:52px minmax(0,1fr);gap:18px;align-items:start;margin:30px 0 0}
+.ward p{font-size:19px;line-height:1.65}
+.ward .sig{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--rubric);display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:24px;color:var(--rubric)}
+.box{margin:36px 0;border-radius:4px;padding:26px 32px}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.box .label{margin:0 0 10px;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+.incant{background:var(--blue);color:#eef2f8}
+.incant .label{color:var(--gold)}
+.incant p:not(.label){font-family:Fraunces,serif;font-style:italic;font-size:23px;line-height:1.45}
+.omen{background:var(--rose);color:var(--rose-ink)}
+.omen .label{color:var(--rubric)}
+.omen p,.omen li{font-size:19px;line-height:1.6}
+.omen ul.runes{margin:0}
+.sources{font-size:16px;line-height:1.55;color:var(--ink-soft)}
+.end{display:flex;justify-content:center;gap:10px;margin-top:48px}
+.end i{width:6px;height:6px;border-radius:50%;background:var(--hair)}.end i:nth-child(2){background:var(--rubric)}
 
-/* contents */
-.toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.toc li{font-size:20px}
-.toc a,.toc .locked{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px;text-decoration:none;color:var(--ink)}
-.toc a{background:#fbf0d2;box-shadow:inset 0 -4px 0 #d9bf86,inset 0 4px 0 #fffaea}
-.toc a:hover{background:#fff6dc}
-.toc .locked{background:rgba(168,131,74,.12);color:#5c4424}
-.toc .num{font-family:"Press Start 2P",monospace;font-size:13px;color:var(--rubric);text-align:center}
-.toc b{display:block;font-size:22px;color:var(--ink-strong)}
-.toc span.t{display:block;font-size:17px;line-height:1.4;color:var(--ink-soft)}
-.toc .tag{font-family:"Press Start 2P",monospace;font-size:8px;letter-spacing:1px;color:var(--rubric);white-space:nowrap}
+.toc{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
+.toc li{border-bottom:1px solid var(--hair)}
+.toc a,.toc .locked{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px 6px;text-decoration:none;color:var(--ink)}
+.toc a:hover{background:rgba(255,250,232,.6)}
+.toc .locked{opacity:.6}
+.toc .num{font-family:Fraunces,serif;font-size:26px;color:var(--rubric);text-align:center}
+.toc b{display:block;font-family:Fraunces,serif;font-size:24px;font-weight:600;color:var(--ink-strong)}
+.toc span.t{display:block;font-size:17px;line-height:1.45;color:var(--ink-soft)}
+.toc .tag{font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--rubric);white-space:nowrap}
+.toc .locked .tag{color:var(--ink-soft)}
 
-.pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;max-width:820px;margin:44px auto 0;position:relative}
-footer{background:var(--void);color:#9fb0c8;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;font-family:"Press Start 2P",monospace;font-size:9px;line-height:1.9}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;max-width:800px;margin:48px auto 0}
+footer{position:relative;border-top:1px solid rgba(201,162,74,.35);color:#b9b29c;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;font-family:Inter,system-ui,sans-serif;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 [hidden]{display:none !important}
 
-@media (max-width:640px){
-  main{padding:36px 14px 64px}
-  article{padding:34px 22px 40px}
-  .roll{margin:0 -10px}.curl{margin:-4px -4px 0}
-  h1{font-size:36px}h2{font-size:26px}
-  p,li{font-size:18px}
+@media (max-width:700px){
+  main{padding:40px 14px 64px}
+  article{padding:44px 24px 52px}
+  .roll{margin:0 -10px}
+  h1{font-size:40px}.sub{font-size:20px}h2{font-size:27px}
+  p,li{font-size:18px}.drop{font-size:66px}
+  .ward{grid-template-columns:40px minmax(0,1fr);gap:14px}.ward .sig{width:40px;height:40px;font-size:20px}
   .toc a,.toc .locked{grid-template-columns:36px minmax(0,1fr);gap:12px}
   .toc .tag{grid-column:2}
-  .brand span{font-size:10px}
+  .brand span{font-size:18px}
+  .box{padding:22px 20px}
 }
 @media print{
-  header,footer,.pager,.floor{display:none}
-  main{padding:0;background:none}
-  .scroll{filter:none}
+  header,footer,.pager,.rings{display:none}
+  body,html{background:#fff}
+  main{padding:0}
+  article{box-shadow:none}
 }
 </style>
 </head>
 <body>
+<svg class="rings" aria-hidden="true" viewBox="0 0 1000 1000" fill="none" stroke="#c9a24a" stroke-width="1">
+  <circle cx="500" cy="500" r="480"/><circle cx="500" cy="500" r="440" stroke-dasharray="2 10"/><circle cx="500" cy="500" r="300"/><circle cx="500" cy="500" r="180" stroke-dasharray="1 8"/>
+</svg>
 <header>
   <nav>
     <a class="brand" href="#contents">
-      <svg width="32" height="32" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="6" height="8" fill="#3a230e"/><rect x="2" y="1" width="4" height="6" fill="#f3e2b3"/><rect x="0" y="1" width="8" height="1" fill="#a8693a"/><rect x="0" y="6" width="8" height="1" fill="#a8693a"/><rect x="3" y="3" width="2" height="1" fill="#9e2f2f"/></svg>
-      <span class="pixel">EM GRIMOIRE</span>
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#c9a24a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/><path d="M11.8 7.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg>
+      <span>Emergency Medicine Grimoire</span>
     </a>
-    <div style="display:flex;flex-wrap:wrap;gap:10px">
-      <a class="btn gold px" href="#contents">Contents</a>
-      <a class="btn px" href="/">PANACEA</a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <a class="btn gold" href="#contents">Contents</a>
+      <a class="btn" href="/">PANACEA</a>
     </div>
   </nav>
 </header>
 
 <main>
-  <svg class="floor" aria-hidden="true" shape-rendering="crispEdges">
-    <defs><pattern id="iso" width="64" height="32" patternUnits="userSpaceOnUse"><rect width="64" height="32" fill="#82a6c4"/><polygon points="32,0 64,16 32,32 0,16" fill="#93b6d2" stroke="#6c91b2" stroke-width="1"/></pattern></defs>
-    <rect width="100%" height="100%" fill="url(#iso)"/>
-  </svg>
-
   <div class="scroll">
-    <div class="roll px"><div class="px"><span class="spiral" aria-hidden="true"><i></i></span><span class="spiral" aria-hidden="true"><i></i></span></div></div>
-    <div class="sheet px">
-      <article class="px" id="page">
+    <div class="roll">
+      <svg width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><ellipse cx="25" cy="25" rx="14" ry="24" fill="#c8a466"/><path d="M25 6c7 0 11 9 11 19s-4 18-10 18-9-7-9-15 3-13 8-13 6 5 6 10-2 8-5 8" fill="none" stroke="#7a5a2c" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><ellipse cx="25" cy="25" rx="14" ry="24" fill="#c8a466"/><path d="M25 6c-7 0-11 9-11 19s4 18 10 18 9-7 9-15-3-13-8-13-6 5-6 10 2 8 5 8" fill="none" stroke="#7a5a2c" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <article id="page">
 
         <!-- CONTENTS -->
         <section data-page="contents">
           <p class="kicker">THE BOOK OF THE OPEN DOOR</p>
           <h1>Emergency Medicine Grimoire</h1>
           <p class="sub">Being a true account of the wards, rites and dark things met at the threshold, for those who keep watch through the night.</p>
-          <div class="rule" aria-hidden="true"></div>
+          <div class="rule" aria-hidden="true"><i></i></div>
           <p><span class="drop">W</span>hoever opens this book stands at a door that never closes. Anyone may come through it, at any hour, carrying anything. The spells written here are the old ones: look first at what kills fastest, act before you are certain, and write down what you saw.</p>
           <p>Each chapter names its creature or its rite, tells how to know it, and gives the counter-spell. The magic is decoration. The medicine is meant to be correct; check it against your own sources before you lean on it.</p>
           <h2><small>THE CHAPTERS</small>Contents</h2>
           <ol class="toc">
-            <li><a class="px" href="#wards"><span class="num">I</span><span><b>The Five Wards</b><span class="t">The primary survey: airway, breathing, circulation, disability, exposure</span></span><span class="tag">RITE</span></a></li>
-            <li><a class="px" href="#thief"><span class="num">II</span><span><b>The Silent Thief</b><span class="t">Carbon monoxide, which steals the blood’s breath and fools the oximeter</span></span><span class="tag">BESTIARY</span></a></li>
-            <li><div class="locked px"><span class="num">III</span><span><b>The Crimson Tide</b><span class="t">Hemorrhagic shock</span></span><span class="tag">UNWRITTEN</span></div></li>
-            <li><div class="locked px"><span class="num">IV</span><span><b>The Choking Vine</b><span class="t">Anaphylaxis</span></span><span class="tag">UNWRITTEN</span></div></li>
-            <li><div class="locked px"><span class="num">V</span><span><b>The Burning Heart</b><span class="t">STEMI and its mimics</span></span><span class="tag">UNWRITTEN</span></div></li>
-            <li><div class="locked px"><span class="num">VI</span><span><b>The Sweet Rot</b><span class="t">Diabetic ketoacidosis</span></span><span class="tag">UNWRITTEN</span></div></li>
+            <li><a href="#wards"><span class="num">I</span><span><b>The Five Wards</b><span class="t">The primary survey: airway, breathing, circulation, disability, exposure</span></span><span class="tag">RITE</span></a></li>
+            <li><a href="#thief"><span class="num">II</span><span><b>The Silent Thief</b><span class="t">Carbon monoxide, which steals the blood’s breath and fools the oximeter</span></span><span class="tag">BESTIARY</span></a></li>
+            <li><div class="locked"><span class="num">III</span><span><b>The Crimson Tide</b><span class="t">Hemorrhagic shock</span></span><span class="tag">UNWRITTEN</span></div></li>
+            <li><div class="locked"><span class="num">IV</span><span><b>The Choking Vine</b><span class="t">Anaphylaxis</span></span><span class="tag">UNWRITTEN</span></div></li>
+            <li><div class="locked"><span class="num">V</span><span><b>The Burning Heart</b><span class="t">STEMI and its mimics</span></span><span class="tag">UNWRITTEN</span></div></li>
+            <li><div class="locked"><span class="num">VI</span><span><b>The Sweet Rot</b><span class="t">Diabetic ketoacidosis</span></span><span class="tag">UNWRITTEN</span></div></li>
           </ol>
           <div class="end" aria-hidden="true"><i></i><i></i><i></i></div>
         </section>
@@ -169,7 +164,7 @@ footer{background:var(--void);color:#9fb0c8;padding:18px 20px calc(18px + env(sa
           <p class="kicker">CHAPTER I · RITE</p>
           <h1>The Five Wards</h1>
           <p class="sub">The first spell cast on anyone carried through the door hurt, before a single question is asked.</p>
-          <div class="rule" aria-hidden="true"></div>
+          <div class="rule" aria-hidden="true"><i></i></div>
           <p><span class="drop">T</span>he wards are cast in order, because each guards against a death that comes faster than the one after it. A blocked airway kills in minutes; a slow bleed in an hour. If a ward breaks while you are casting a later one, go back and mend it before moving on. Speak each ward aloud so the whole room hears where you are.</p>
 
           <div class="ward"><span class="sig" aria-hidden="true">A</span><div>
@@ -197,19 +192,19 @@ footer{background:var(--void);color:#9fb0c8;padding:18px 20px calc(18px + env(sa
             <p>Undress the patient completely and look at every surface, log-rolling to see the back while the spine is held. Then cover them again at once: warm blankets, warm fluids, a warm room. Hypothermia joins acidosis and coagulopathy as the lethal triad, and each makes the others worse.</p>
           </div></div>
 
-          <div class="box incant px"><div class="px">
+          <div class="box incant">
             <p class="label">INCANTATION</p>
             <p>“Airway with the spine held, breathing, circulation with the bleeding stopped, disability, exposure with the warmth kept.” Then repeat it after every intervention, every transfer and every change.</p>
-          </div></div>
+          </div>
 
-          <div class="box omen px"><div class="px">
+          <div class="box omen">
             <p class="label">OMENS</p>
             <ul class="runes">
               <li>A patient who was talking and has gone quiet: go back to the first ward.</li>
               <li>Distended neck veins with low pressure: tension pneumothorax or tamponade.</li>
               <li>A falling GCS with a dilating pupil: herniation; call neurosurgery and treat the pressure.</li>
             </ul>
-          </div></div>
+          </div>
 
           <p class="sources">Sources: ATLS Advanced Trauma Life Support, 10th ed. (American College of Surgeons); Tintinalli’s Emergency Medicine, 9th ed., trauma section.</p>
           <div class="end" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -220,7 +215,7 @@ footer{background:var(--void);color:#9fb0c8;padding:18px 20px calc(18px + env(sa
           <p class="kicker">CHAPTER II · BESTIARY</p>
           <h1>The Silent Thief</h1>
           <p class="sub">Carbon monoxide: without colour, without smell, and wearing a normal pulse oximetry reading as its mask.</p>
-          <div class="rule" aria-hidden="true"></div>
+          <div class="rule" aria-hidden="true"><i></i></div>
           <p><span class="drop">I</span>t comes in winter, through furnaces, generators, kerosene heaters and cars left running in closed garages, and through the smoke of house fires. It binds hemoglobin far more tightly than oxygen does, so the blood carries less and gives up what it carries less willingly to the tissues. The brain and heart suffer first.</p>
 
           <h2><small>HOW TO KNOW IT</small>Signs of the Thief</h2>
@@ -231,36 +226,35 @@ footer{background:var(--void);color:#9fb0c8;padding:18px 20px calc(18px + env(sa
             <li>In worse cases: confusion, syncope, seizures, chest pain, ischemic ECG changes, coma</li>
           </ul>
 
-          <div class="box omen px"><div class="px">
+          <div class="box omen">
             <p class="label">THE MASK</p>
             <p>A standard pulse oximeter reads carboxyhemoglobin as oxyhemoglobin, so the SpO₂ can look normal while the patient is poisoned. Cherry-red skin is rare and usually a post-mortem finding. Ask for co-oximetry on a blood gas; a venous sample is fine for the carboxyhemoglobin level.</p>
-          </div></div>
+          </div>
 
           <h2><small>THE COUNTER-SPELL</small>Treatment</h2>
           <p>Give 100% oxygen at once by non-rebreather mask, or through the ventilator if intubated, before the level comes back. Oxygen shortens the half-life of carboxyhemoglobin from roughly four to five hours on room air to about an hour or a little more. Get an ECG and troponin, and in a fire victim think of cyanide as well: unexplained lactic acidosis and shock call for hydroxocobalamin.</p>
           <p>Discuss hyperbaric oxygen with the regional hyperbaric center when there was loss of consciousness, a neurologic deficit or altered mental status, cardiac ischemia, a markedly elevated level (above about 25%), or pregnancy with a significant level (above about 15%) or fetal distress. The evidence for hyperbaric oxygen preventing delayed neurologic sequelae is mixed, and practice varies by center.</p>
 
-          <div class="box incant px"><div class="px">
+          <div class="box incant">
             <p class="label">INCANTATION</p>
             <p>“A normal sat is not a normal oxygen.” When the whole house has a headache, check the blood, not the finger.</p>
-          </div></div>
+          </div>
 
           <p class="sources">Sources: Tintinalli’s Emergency Medicine, 9th ed., carbon monoxide chapter; ACEP clinical policy on carbon monoxide poisoning (2017); Weaver et al., N Engl J Med 2002.</p>
           <div class="end" aria-hidden="true"><i></i><i></i><i></i></div>
         </section>
 
-      </article>
-    </div>
-    <div class="curl px"><div class="px"></div></div>
+    </article>
+    <div class="curl" aria-hidden="true"></div>
   </div>
 
   <div class="pager" id="pager">
-    <a class="btn light px" id="prev" href="#contents">← Previous</a>
-    <a class="btn gold px" id="next" href="#wards">Next →</a>
+    <a class="btn" id="prev" href="#contents">← Previous</a>
+    <a class="btn gold" id="next" href="#wards">Next →</a>
   </div>
 </main>
 
-<footer>muench.md · EMERGENCY MEDICINE GRIMOIRE · FOR STUDY, NOT FOR ORDERS</footer>
+<footer>muench.md · Emergency Medicine Grimoire · For study, not for orders</footer>
 
 <script>
 (function(){

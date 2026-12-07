@@ -35,7 +35,7 @@ Clinical documentation and residency planning tools.
 | Rhythm | `/rhythm/` | Daily EKG curriculum through Dubin: readings checklist, your PDF linked on-device, practice 12-lead cases |
 | Rhythm 2 | `/rhythm2/` | Daily ECG curriculum through Chizner’s ECG Interpretation Made Ridiculously Simple, ending with 55 practice ECGs |
 | Systole | `/systole/` | Daily clinical cardiology curriculum through Chizner’s Clinical Cardiology Made Ridiculously Simple, for the cardiology sub-I |
-| Grimoire | `/grimoire/` | Emergency Medicine Grimoire: EM told as a book of spells on a pixel-art parchment scroll in an isometric room. Contents page, then chapters (I. The Five Wards: the primary survey; II. The Silent Thief: carbon monoxide), each with incantations, omens and sources; later chapters listed as unwritten |
+| Grimoire | `/grimoire/` | Emergency Medicine Grimoire: EM told as a book of spells on an unrolling parchment scroll (Fraunces and Source Serif on a dark ground with faint gold rings). Contents page, then chapters (I. The Five Wards: the primary survey; II. The Silent Thief: carbon monoxide), each with incantations, omens and sources; later chapters listed as unwritten |
 | Nenya | `/nenya/` | EM residency rank list |
 | Notebook | `/notebook/` | Notepad-style pages: bold, italic, underline and pictures (insert, drag in or paste; large photos shrunk to 1600 px), nothing else; pasted text keeps only those three styles. Save (Ctrl+S) adds the page to a searchable saved-pages list, also shown on the Notebook tab of the PANACEA page. Opens blank, asks before discarding unsaved changes, and offers back unsaved text if the tab was closed. File/Edit/View menus with print, save as copy, delete, Time/Date (F5), zoom, word wrap |
 
