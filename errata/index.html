@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Errata">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EBEFF2">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Errata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Errata: a log of missed AMBOSS and Rosh Review questions for ABEM prep, sorted into the EM Model blueprint,
+   with a content map, spaced review, and a study guide / Anki / CSV export. Palette and type match the PANACEA curricula. */
+:root{
+  --bg:#EBEFF2;--surface:#FFFFFF;--ink:#14233A;--muted:#5A6A7E;--line:#D2DAE1;
+  --accent:#1D4ED0;--accent-ink:#FFFFFF;--accent-soft:#E1E9FB;
+  --warn:#A8261C;--warn-soft:#FBE7E5;--ok:#1D6E49;--ok-soft:#E1F2E9;--paper:#FBFCFD;--amber:#8A5A00;--amber-soft:#FFF4DB;
+  color-scheme:light only;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}
+main.wrap{padding-top:12px;padding-bottom:120px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;min-height:52px}
+.hd h1{font-size:1.25rem;margin:0;flex:1;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--muted);flex:none;text-decoration:none}
+.homebtn:hover,.homebtn:active{color:var(--ink);background:rgba(127,127,127,.12)}
+.homebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.syncdot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.syncdot.ok{background:var(--ok)}.syncdot.syncing{background:var(--accent)}.syncdot.error{background:var(--warn)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:700;font-size:.92rem;padding:7px 13px;border-radius:999px;display:flex;align-items:center;gap:6px}
+nav.tabs a:hover{color:var(--ink);background:rgba(127,127,127,.1)}
+nav.tabs a.cur{background:var(--ink);color:var(--bg)}
+nav.tabs .b{font-size:.72rem;background:var(--accent);color:#fff;border-radius:999px;padding:0 6px;line-height:1.5}
+nav.tabs a.cur .b{background:var(--bg);color:var(--ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card>h2{margin:0 0 10px;font-size:1.1rem}
+.eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 16px;border-radius:12px;cursor:pointer;min-height:46px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{color:var(--warn)}
+.btn.block{display:flex;width:100%}
+.btn.sm{padding:7px 12px;min-height:38px;font-size:.9rem}
+.btn[disabled]{opacity:.5;cursor:default}
+.linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-size:.92rem;font-weight:700;padding:6px 2px;cursor:pointer}
+.linkbtn.bad{color:var(--warn)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* form */
+label.f{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin:12px 0 4px;letter-spacing:.02em}
+label.f:first-child{margin-top:0}
+label.f .rq{color:var(--warn)}
+label.f .hint{font-weight:400}
+input[type=text],input[type=date],input[type=search],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;display:block}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%235A6A7E' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:20px;padding-right:34px}
+textarea{min-height:76px;resize:vertical;line-height:1.45}
+textarea.one{min-height:46px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:auto 1fr 9.5em;gap:10px;align-items:end}
+@media (max-width:560px){.row3{grid-template-columns:1fr 1fr}.row3>.sg{grid-column:1/-1}.row3 .seg{display:flex}.row3 .seg button{flex:1}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:.92rem;font-weight:700;border:0;background:none;color:var(--muted);padding:9px 12px;cursor:pointer;min-height:44px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.88rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ck{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer;margin-top:12px}
+.ck input{width:20px;height:20px;accent-color:var(--accent)}
+details.more{margin-top:12px}
+details.more>summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.92rem;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+ "}
+details.more[open]>summary::before{content:"– "}
+.rep{margin-top:8px;border-radius:10px;padding:10px 12px;background:var(--amber-soft);border:1px solid #EBD6A6;font-size:.9rem;color:#4F3700}
+.rep b{color:var(--amber)}
+.rep ul{margin:4px 0 0;padding-left:18px}
+.err{color:var(--warn);font-size:.9rem;font-weight:700;margin-top:8px}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.actions .btn.primary{flex:1;min-width:10em}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:1.35rem;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* entry rows */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.er{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;cursor:pointer}
+.er:last-child{border-bottom:0}
+.er:hover{background:var(--paper)}
+.er .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.er .t b{font-size:1rem}
+.er .m{font-size:.78rem;color:var(--muted);font-weight:700}
+.er .p{font-size:.92rem;color:#33475B;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:0 7px;line-height:1.6;background:var(--bg);color:var(--muted);white-space:nowrap}
+.tag.rpt{background:var(--amber-soft);color:var(--amber)}
+.tag.fl{background:var(--warn-soft);color:var(--warn)}
+.tag.ms{background:var(--ok-soft);color:var(--ok)}
+.tag.due{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:22px 16px;color:var(--muted);text-align:center;font-size:.95rem}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.filters select{font-size:.9rem;padding:7px 30px 7px 9px}
+@media (max-width:620px){.filters{grid-template-columns:1fr 1fr}}
+.count{font-size:.85rem;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* map */
+.mrow{border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 3.6em 3.4em;gap:4px 10px;align-items:center;padding:10px 14px;cursor:pointer}
+.mrow>summary::-webkit-details-marker{display:none}
+.mrow .nm{font-weight:700;font-size:.95rem;min-width:0}
+.mrow .nm small{font-weight:400;color:var(--muted)}
+.mrow .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.mrow .w{text-align:right;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.mrow .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg);position:relative;overflow:hidden}
+.mrow .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.mrow .bar i.ms{background:var(--ok);opacity:.55}
+.mrow.zero .nm,.mrow.zero .n{color:var(--muted);font-weight:400}
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 3.4em;gap:10px;padding:8px 14px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--paper)}
+.mhead span:not(:first-child){text-align:right}
+.tops{padding:0 14px 10px}
+.tops button{display:flex;width:100%;gap:8px;align-items:baseline;font:inherit;font-size:.92rem;text-align:left;border:0;background:none;color:var(--ink);padding:5px 0;cursor:pointer;border-bottom:1px dashed var(--line)}
+.tops button:last-child{border-bottom:0}
+.tops button>span:first-child{flex:1;min-width:0}
+.tops button:hover>span:first-child{color:var(--accent)}
+.hbar{display:grid;grid-template-columns:minmax(0,13em) 1fr 2em;gap:10px;align-items:center;padding:6px 0;font-size:.92rem}
+.hbar .tr{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.tip{grid-column:1/-1;font-size:.82rem;color:var(--muted);margin:-4px 0 4px}
+@media (max-width:520px){.hbar{grid-template-columns:minmax(0,10em) 1fr 2em}}
+.legend{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+
+/* review */
+.fc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;min-height:220px;display:flex;flex-direction:column;gap:10px}
+.fc .cat{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.fc h2{margin:0;font-size:1.45rem;line-height:1.25;text-wrap:balance}
+.fc .q{font-size:1.02rem;color:#33475B}
+.fc .ans{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.fc .bl{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:1.05rem}
+.fc .kv{font-size:.92rem}
+.fc .kv b{color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;margin-right:4px}
+.revbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.prog{font-size:.85rem;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
+
+/* guide */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:620px){.opts{grid-template-columns:1fr 1fr}}
+.exbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+@media (max-width:620px){.exbtns{grid-template-columns:1fr 1fr}}
+.exbtns .btn{font-size:.9rem;padding:9px 10px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.guide{background:#fff;border:1px solid var(--line);border-radius:6px;padding:28px 30px;font-size:15px;line-height:1.5}
+.guide h1{font-size:1.5rem;margin:0}
+.guide .sub{color:var(--muted);margin:2px 0 14px;font-size:.9rem}
+.guide h2{font-size:1.1rem;margin:22px 0 4px;padding-bottom:3px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;gap:10px;align-items:baseline;break-after:avoid}
+.guide h2 small{font-weight:400;color:var(--muted);font-size:.82rem;white-space:nowrap}
+.guide h3{font-size:1rem;margin:12px 0 2px;break-after:avoid}
+.guide h3 .x{color:var(--amber);font-weight:700;font-size:.85rem;margin-left:6px}
+.guide ul{margin:2px 0 0;padding-left:20px}
+.guide li{margin:3px 0;break-inside:avoid}
+.guide li .sm{display:block;color:var(--muted);font-size:.85rem}
+.guide table{border-collapse:collapse;width:100%;font-size:.85rem;margin:6px 0 4px}
+.guide th,.guide td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+.guide th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.guide td.r,.guide th.r{text-align:right;font-variant-numeric:tabular-nums}
+.guide .none{color:var(--muted);font-style:italic}
+@media (max-width:560px){.guide{padding:18px 16px}}
+
+.foot{color:var(--muted);font-size:.8rem;margin-top:24px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.92rem;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+
+@media print{
+  @page{margin:.6in}
+  html,body{background:#fff}
+  header.top,.noprint,.toast{display:none!important}
+  main.wrap{padding:0;max-width:none}
+  .guide{border:0;padding:0;font-size:11pt}
+  .guide h2{border-bottom-width:1.5px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="hd" id="hd"></div><nav class="tabs" id="tabs" aria-label="Errata sections"></nav></div></header>
+<main class="wrap" id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ---------- the ABEM Qualifying Exam blueprint (EM Model categories and exam weights, abem.org) ---------- */
+const CATS=[
+ [1,'Signs, Symptoms & Presentations','Signs & Symptoms',10],
+ [2,'Abdominal & Gastrointestinal Disorders','Abdominal & GI',7],
+ [3,'Cardiovascular Disorders','Cardiovascular',10],
+ [4,'Cutaneous Disorders','Cutaneous',3],
+ [5,'Endocrine, Metabolic & Nutritional Disorders','Endocrine & Metabolic',5],
+ [6,'Environmental Disorders','Environmental',2],
+ [7,'Head, Ear, Eye, Nose & Throat Disorders','HEENT',4],
+ [8,'Hematologic Disorders','Hematologic',3],
+ [9,'Immune System Disorders','Immune',2],
+ [10,'Systemic Infectious Disorders','Systemic Infectious',7],
+ [11,'Musculoskeletal Disorders (Non-traumatic)','MSK (Non-traumatic)',3],
+ [12,'Nervous System Disorders','Nervous System',6],
+ [13,'Obstetrics & Gynecology','OB/GYN',3],
+ [14,'Psychobehavioral Disorders','Psychobehavioral',2],
+ [15,'Renal & Urogenital Disorders','Renal & GU',3],
+ [16,'Thoracic-Respiratory Disorders','Thoracic-Respiratory',7],
+ [17,'Toxicologic Disorders','Toxicology',4],
+ [18,'Traumatic Disorders','Trauma',9],
+ [19,'Procedures & Skills','Procedures & Skills',8],
+ [20,'Other Components','Other Components',2]];
+const CAT=Object.fromEntries(CATS.map(([n,full,short,w])=>[n,{n,full,short,w}]));
+const WHY=[
+ ['knowledge','Didn’t know it','A content gap: read the topic, then let Review drill it.'],
+ ['recall','Knew it, couldn’t recall','Retrieval, not reading: review it until it comes without effort.'],
+ ['misread','Misread or missed a detail','Read the last line first; mark age, vitals, timing and “most / next / best.”'],
+ ['reasoning','Wrong next step or priority','Ask what kills first: stabilize, then diagnose, then treat.'],
+ ['two','Down to two, picked wrong','Name the one fact that separates the last two before choosing.'],
+ ['changed','Changed right to wrong','Change an answer only for a specific detail you missed the first time.'],
+ ['over','Overthought it','Answer the question asked; boards use the classic presentation.'],
+ ['guess','Guessed','Treat it as a content gap.']];
+const WHYN=Object.fromEntries(WHY.map(w=>[w[0],w[1]]));
+const SOURCES=['AMBOSS','Rosh Review','Other'];
+const IVL=[1,3,7,14,30];          // review boxes: days until the next review; past the last box an entry is mastered
+const MASTER=IVL.length;
+
+/* ---------- state: entries keyed by id (deleted entries kept as tombstones so sync can carry the delete) ---------- */
+const KEY='panacea.errata.v1';
+let S={e:{},src:'AMBOSS'};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&typeof r==='object'){S.e=r.e||{};S.src=r.src||'AMBOSS'}}catch(e){}
+let saveT=null;function writeNow(){clearTimeout(saveT);saveT=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device.')}scheduleSync()}
+function save(){clearTimeout(saveT);saveT=setTimeout(writeNow,150)}
+window.addEventListener('pagehide',()=>{if(saveT)writeNow()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)writeNow()});
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
+const fmtDay=s=>s?new Date(s+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tkey=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const live=()=>Object.values(S.e).filter(e=>!e.deleted).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+const mastered=e=>(e.box||0)>=MASTER;
+const isDue=e=>!mastered(e)&&(e.due||'')<=today();
+const topicName=e=>(e.topic||'').trim()||'Untitled';
+function repeats(e,list){const k=tkey(e.topic);return k?list.filter(x=>x.id!==e.id&&tkey(x.topic)===k):[]}
+function topicCounts(list){const m={};for(const e of list){const k=tkey(e.topic);if(k)m[k]=(m[k]||0)+1}return m}
+
+/* ---------- optional sync: uses the shared PANACEA sync setting (set up on the home page) ---------- */
+const SYNC_FILE='errata.json';
+let SY=null;try{SY=JSON.parse(localStorage.getItem('icu-rounds-sync')||'null')}catch(e){}
+let syncState=SY?'idle':'off',syncing=false,syncAgain=false,syncT=null;
+const b64enc=str=>{const b=new TextEncoder().encode(str);let s2='';for(const x of b)s2+=String.fromCharCode(x);return btoa(s2)};
+const b64dec=str=>new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(path,opts={}){
+  const r=await fetch(`https://api.github.com/repos/${SY.owner}/${SY.repo}${path}`,{cache:'no-store',...opts,
+    headers:{Authorization:`Bearer ${SY.token}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opts.headers||{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return (opts.headers&&opts.headers.Accept||'').includes('raw')?r.text():r.json()}
+async function remoteGet(){
+  try{const m=await gh('/contents/'+SYNC_FILE);const txt=m.content?b64dec(m.content):await gh('/contents/'+SYNC_FILE,{headers:{Accept:'application/vnd.github.raw+json'}});
+    let doc=null;try{doc=JSON.parse(txt)}catch(e){}return{doc,sha:m.sha}}
+  catch(e){if(e.status===404||e.status===409)return{doc:null,sha:null};throw e}}
+function mergeMap(a,b){const out={...(b||{})};for(const[k,v]of Object.entries(a||{}))if(!out[k]||(v.ts||0)>=(out[k].ts||0))out[k]=v;return out}
+function setSync(s){syncState=s;const d=document.getElementById('syncdot');if(d){d.className='syncdot '+s;d.title=syncTitle()}}
+function syncTitle(){return{off:'Saved on this device',idle:'Sync ready',syncing:'Syncing…',ok:'Synced across devices',error:'Not synced right now; saved on this device'}[syncState]}
+function scheduleSync(ms=1200){if(!SY)return;clearTimeout(syncT);syncT=setTimeout(syncNow,ms)}
+async function syncNow(){if(!SY)return;clearTimeout(syncT);if(syncing){syncAgain=true;return}syncing=true;setSync('syncing');
+  try{for(let attempt=0;;attempt++){
+      const rem=await remoteGet();
+      if(rem.doc){const m=mergeMap(S.e,rem.doc.e);if(JSON.stringify(m)!==JSON.stringify(S.e)){S.e=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}softRender()}}
+      const out={app:'errata',version:1,updated:new Date().toISOString(),e:S.e};
+      if(rem.doc&&JSON.stringify(rem.doc.e||{})===JSON.stringify(S.e))break;
+      try{await gh('/contents/'+SYNC_FILE,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Errata sync',content:b64enc(JSON.stringify(out)),...(rem.sha?{sha:rem.sha}:{})})});break}
+      catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e}}
+    setSync('ok')}
+  catch(e){setSync('error')}
+  finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync(300)}}}
+function softRender(){const ae=document.activeElement;if(ae&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return;render(true)}
+if(SY){syncNow();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});window.addEventListener('online',syncNow)}
+
+/* ---------- shell ---------- */
+const HOME=`<a class="homebtn" href="../#curricula" aria-label="Back to Panacea" title="Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a>`;
+const hd=document.getElementById('hd'),tabsEl=document.getElementById('tabs'),app=document.getElementById('app');
+function route(){const h=location.hash.slice(1);
+  if(h.startsWith('e/'))return{v:'edit',id:decodeURIComponent(h.slice(2))};
+  return{v:['list','map','review','guide'].includes(h)?h:'log'}}
+function shell(v){
+  hd.innerHTML=`${HOME}<h1>Errata</h1><span class="syncdot ${syncState}" id="syncdot" title="${esc(syncTitle())}"></span>`;
+  const due=live().filter(isDue).length;
+  const T=[['log','Log a miss'],['list','Misses'],['map','Content map'],['review','Review',due],['guide','Study guide']];
+  tabsEl.innerHTML=T.map(([k,t,b])=>`<a href="#${k}" class="${v===k||(v==='edit'&&k==='list')?'cur':''}">${t}${b?`<span class="b">${b}</span>`:''}</a>`).join('');
+}
+function render(keep){const r=route();const y=window.scrollY;shell(r.v);
+  if(r.v==='edit')renderEdit(r.id);else if(r.v==='list')renderList();else if(r.v==='map')renderMap();else if(r.v==='review')renderReview();else if(r.v==='guide')renderGuide();else renderLog();
+  window.scrollTo(0,keep?y:0)}
+let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- the entry form (log and edit share it) ---------- */
+let F=null; // the form's live values for chips and segments
+const catOpts=sel=>`<option value="">Choose a blueprint category…</option>`+CATS.map(([n,full,,w])=>`<option value="${n}"${+sel===n?' selected':''}>${n}.0 ${esc(full)} · ${w}%</option>`).join('');
+function formHTML(e,isEdit){
+  F={src:e.src||S.src||'AMBOSS',why:e.why||'',id:e.id||null};
+  const topics=[...new Set(live().map(x=>topicName(x)).filter(t=>t!=='Untitled'))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="row3">
+    <div class="sg"><label class="f">Source</label><div class="seg" id="fsrc">${SOURCES.map(s=>`<button type="button" data-src="${esc(s)}" class="${F.src===s?'on':''}">${esc(s)}</button>`).join('')}</div></div>
+    <div><label class="f" for="fqid">Question ID <span class="hint">(optional)</span></label><input type="text" id="fqid" value="${esc(e.qid)}" autocomplete="off" inputmode="text"></div>
+    <div><label class="f" for="fdate">Date</label><input type="date" id="fdate" value="${esc(e.date||today())}"></div></div>
+  <label class="f" for="fcat">Category <span class="rq">*</span></label><select id="fcat">${catOpts(e.cat)}</select>
+  <label class="f" for="ftopic">Topic <span class="hint">(e.g. Posterior MI, Lithium toxicity, Septic arthritis)</span></label>
+  <input type="text" id="ftopic" list="topiclist" value="${esc(e.topic)}" autocomplete="off" autocapitalize="sentences"><datalist id="topiclist">${topics.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <div id="frep"></div>
+  <label class="f" for="fpoint">Bottom line <span class="rq">*</span> <span class="hint">(the one thing to remember, in your own words)</span></label>
+  <textarea id="fpoint" autocapitalize="sentences">${esc(e.point)}</textarea>
+  <label class="f">Why I missed it</label>
+  <div class="chips" id="fwhy">${WHY.map(([k,t])=>`<button type="button" class="chip${F.why===k?' on':''}" data-why="${k}">${esc(t)}</button>`).join('')}</div>
+  <details class="more"${(e.prompt||e.picked||e.correct||e.notes||e.flag)?' open':''}><summary>What it asked, my answer, notes</summary>
+    <label class="f" for="fprompt">What it asked <span class="hint">(your paraphrase; becomes the front of the card)</span></label>
+    <textarea id="fprompt" class="one" autocapitalize="sentences">${esc(e.prompt)}</textarea>
+    <div class="row2"><div><label class="f" for="fpicked">I picked</label><input type="text" id="fpicked" value="${esc(e.picked)}" autocomplete="off"></div>
+    <div><label class="f" for="fcorrect">Correct answer</label><input type="text" id="fcorrect" value="${esc(e.correct)}" autocomplete="off"></div></div>
+    <label class="f" for="fnotes">Notes <span class="hint">(why the others were wrong, a mnemonic, where to read)</span></label>
+    <textarea id="fnotes">${esc(e.notes)}</textarea>
+    <label class="ck"><input type="checkbox" id="fflag"${e.flag?' checked':''}> Flag as high-yield</label>
+  </details>
+  <div class="err" id="ferr" hidden></div>`}
+function repHint(){const el=document.getElementById('frep');if(!el)return;
+  const t=document.getElementById('ftopic').value;const prior=repeats({id:F.id,topic:t},live());
+  if(!prior.length){el.innerHTML='';return}
+  const pts=[...new Set(prior.map(x=>x.point).filter(Boolean))].slice(0,3);
+  el.innerHTML=`<div class="rep"><b>Missed ${prior.length} time${prior.length>1?'s':''} before</b> (last ${esc(fmtDay(prior[0].date))}).${pts.length?`<ul>${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</div>`;
+  const c=document.getElementById('fcat');if(!c.value)c.value=prior[0].cat}
+function readForm(){
+  const v=id=>document.getElementById(id).value.trim();
+  return{src:F.src,qid:v('fqid'),date:v('fdate')||today(),cat:+v('fcat')||0,topic:v('ftopic'),point:v('fpoint'),why:F.why,
+    prompt:v('fprompt'),picked:v('fpicked'),correct:v('fcorrect'),notes:v('fnotes'),flag:document.getElementById('fflag').checked}}
+function check(d){const er=document.getElementById('ferr');
+  const miss=[!d.cat&&'a category',!d.point&&'the bottom line'].filter(Boolean);
+  if(miss.length){er.textContent='Add '+miss.join(' and ')+'.';er.hidden=false;(document.getElementById(!d.cat?'fcat':'fpoint')).focus();return false}
+  er.hidden=true;return true}
+
+/* ---------- Log ---------- */
+function renderLog(){
+  const L=live(),t=today(),todays=L.filter(e=>e.date===t);
+  const wk=L.filter(e=>e.date>=addDays(t,-6)).length;
+  const tc=topicCounts(L);const rpt=Object.values(tc).filter(n=>n>1).length;
+  app.innerHTML=`<div class="card"><h2>Log a miss</h2>${formHTML({})}
+    <div class="actions"><button class="btn primary" data-a="add">Save miss</button></div></div>
+  <div class="stats"><div class="stat"><b>${todays.length}</b><span>TODAY</span></div><div class="stat"><b>${wk}</b><span>LAST 7 DAYS</span></div>
+   <div class="stat"><b>${L.length}</b><span>LOGGED</span></div><div class="stat"><b>${rpt}</b><span>REPEAT TOPICS</span></div></div>
+  ${todays.length?`<div class="eyebrow">Today</div><div class="list">${todays.map(e=>row(e,tc)).join('')}</div>`:
+   L.length?'':`<div class="foot">Log each AMBOSS or Rosh Review question you miss: the category, the topic, and the bottom line in your own words. Errata sorts them into the ABEM blueprint, flags topics you keep missing, quizzes you on them in Review, and turns them into a study guide or Anki cards.</div>`}
+  ${foot()}`;
+}
+function foot(){return `<div class="foot">Blueprint weights are ABEM’s Qualifying Exam content specifications (2022 EM Model). Write bottom lines in your own words; don’t paste question text from the question banks. ${SY?'Your log syncs to your other devices.':'Your log is saved on this device; turn on sync on the PANACEA home page to use it on your other devices too.'}</div>`}
+function row(e,tc){const n=tc[tkey(e.topic)]||1;const c=CAT[e.cat];
+  return `<button class="er" data-open="${esc(e.id)}"><div class="t"><b>${esc(topicName(e))}</b>${n>1?`<span class="tag rpt">×${n}</span>`:''}${e.flag?'<span class="tag fl">High-yield</span>':''}${mastered(e)?'<span class="tag ms">Mastered</span>':isDue(e)?'<span class="tag due">Due</span>':''}</div>
+  <div class="m">${c?esc(c.short):'No category'} · ${esc(e.src||'')}${e.qid?' #'+esc(e.qid):''} · ${esc(fmtDay(e.date))}${e.why?' · '+esc(WHYN[e.why]):''}</div>
+  ${e.point?`<div class="p">${esc(e.point)}</div>`:''}</button>`}
+
+/* ---------- Edit ---------- */
+function renderEdit(id){const e=S.e[id];
+  if(!e||e.deleted){app.innerHTML=`<div class="empty">That entry isn’t here anymore. <a href="#list">Back to misses</a></div>`;return}
+  const st=mastered(e)?'Mastered':`Review box ${(e.box||0)+1} of ${MASTER} · next ${e.due<=today()?'due now':fmtDay(e.due)}`;
+  app.innerHTML=`<div class="card"><h2>Edit miss</h2>${formHTML(e,true)}
+   <div class="actions"><button class="btn primary" data-a="upd">Save changes</button><a class="btn" href="#list">Cancel</a></div></div>
+   <div class="card"><div class="count" style="margin:0"><span>${esc(st)}${e.rev?` · reviewed ${e.rev}×`:''}</span><span class="btnrow">
+    ${mastered(e)?'<button class="linkbtn" data-a="unmaster">Back into review</button>':'<button class="linkbtn" data-a="master">Mark mastered</button>'}
+    <button class="linkbtn bad" data-a="del">Delete</button></span></div></div>`;
+  repHint()}
+
+/* ---------- Misses ---------- */
+let LF={q:'',cat:'',why:'',src:'',st:''};
+function filtered(){const q=LF.q.toLowerCase();
+  return live().filter(e=>(!LF.cat||e.cat==LF.cat)&&(!LF.why||e.why===LF.why)&&(!LF.src||e.src===LF.src)
+    &&(!LF.st||(LF.st==='active'&&!mastered(e))||(LF.st==='due'&&isDue(e))||(LF.st==='mastered'&&mastered(e))||(LF.st==='flag'&&e.flag)||(LF.st==='repeat'&&repeats(e,live()).length))
+    &&(!q||[e.topic,e.point,e.prompt,e.notes,e.correct,e.picked,e.qid].join(' ').toLowerCase().includes(q)))}
+function renderList(){
+  const L=live();
+  app.innerHTML=`<input type="search" class="search" id="lq" placeholder="Search topics, bottom lines, notes" value="${esc(LF.q)}" autocomplete="off" style="margin-bottom:8px">
+  <div class="filters">
+   <select id="lcat" aria-label="Category"><option value="">All categories</option>${CATS.map(([n,,s])=>`<option value="${n}"${LF.cat==n?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select id="lwhy" aria-label="Why missed"><option value="">Any reason</option>${WHY.map(([k,t])=>`<option value="${k}"${LF.why===k?' selected':''}>${esc(t)}</option>`).join('')}</select>
+   <select id="lsrc" aria-label="Source"><option value="">Any source</option>${SOURCES.map(s=>`<option${LF.src===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select id="lst" aria-label="Status">${[['','Any status'],['active','In review'],['due','Due now'],['repeat','Repeat topics'],['flag','High-yield'],['mastered','Mastered']].map(([k,t])=>`<option value="${k}"${LF.st===k?' selected':''}>${t}</option>`).join('')}</select>
+  </div><div id="lout"></div>`;
+  listOut()}
+function listOut(){const r=filtered(),tc=topicCounts(live()),any=LF.q||LF.cat||LF.why||LF.src||LF.st;
+  document.getElementById('lout').innerHTML=`<div class="count"><span>${r.length} of ${live().length} misses</span>${any?'<button class="linkbtn" data-a="clearf">Clear filters</button>':''}</div>
+  <div class="list">${r.length?r.map(e=>row(e,tc)).join(''):`<div class="empty">${live().length?'Nothing matches these filters.':'No misses logged yet. <a href="#log">Log one</a>.'}</div>`}</div>`}
+
+/* ---------- Content map ---------- */
+function renderMap(){
+  const L=live();
+  if(!L.length){app.innerHTML=`<div class="card empty">The map fills in as you log misses. <a href="#log">Log one</a>.</div>${foot()}`;return}
+  const act=L.filter(e=>!mastered(e));const tc=topicCounts(L);
+  const per=CATS.map(([n])=>{const all=L.filter(e=>e.cat===n),a=all.filter(e=>!mastered(e));
+    return{c:CAT[n],all,a,score:a.length*CAT[n].w}});
+  const max=Math.max(1,...per.map(p=>p.all.length));
+  const ord=per.slice().sort((x,y)=>y.score-x.score||y.all.length-x.all.length||x.c.n-y.c.n);
+  const topicsOf=list=>{const m={};for(const e of list){const k=tkey(e.topic)||'—';(m[k]||(m[k]={name:topicName(e),n:0,a:0,last:''})).n++;if(!mastered(e))m[k].a++;if(e.date>m[k].last)m[k].last=e.date}
+    return Object.values(m).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))};
+  const rows=ord.map(p=>`<details class="mrow${p.all.length?'':' zero'}"><summary>
+     <span class="nm">${esc(p.c.n+'.0 '+p.c.short)}${p.all.length&&!p.a.length?' <small>· all mastered</small>':''}</span><span class="n">${p.all.length||'–'}</span><span class="w">${p.c.w}%</span>
+     <span class="bar"><i class="ms" style="width:${p.all.length/max*100}%"></i><i style="width:${p.a.length/max*100}%"></i></span></summary>
+     <div class="tops">${p.all.length?topicsOf(p.all).map(t=>`<button data-topic="${esc(t.name)}" data-cat="${p.c.n}"><span>${esc(t.name)}</span>${t.n>1?`<span class="tag rpt">×${t.n}</span>`:''}${!t.a?'<span class="tag ms">Mastered</span>':''}<span class="tag">${esc(fmtDay(t.last))}</span></button>`).join(''):'<div class="empty" style="padding:8px 0;text-align:left">No misses logged here. That can mean strength, or that you haven’t done many questions in this category yet.</div>'}</div></details>`).join('');
+  const wc={};for(const e of L)if(e.why)wc[e.why]=(wc[e.why]||0)+1;const wmax=Math.max(1,...Object.values(wc));const nwhy=Object.values(wc).reduce((a,b)=>a+b,0);
+  const sc={};for(const e of L)sc[e.src]=(sc[e.src]||0)+1;
+  const reps=Object.entries(tc).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
+  app.innerHTML=`<div class="stats"><div class="stat"><b>${L.length}</b><span>MISSES</span></div><div class="stat"><b>${Object.keys(tc).length}</b><span>TOPICS</span></div>
+   <div class="stat"><b>${reps.length}</b><span>REPEAT TOPICS</span></div><div class="stat"><b>${L.length-act.length}</b><span>MASTERED</span></div></div>
+  <div class="eyebrow">Where to focus</div>
+  <div class="list"><div class="mhead"><span>Category · by misses × weight</span><span>Misses</span><span>Exam</span></div>${rows}</div>
+  <p class="legend">Blue: still in review. Green: mastered. Tap a category for its topics, then a topic to see those misses.</p>
+  ${reps.length?`<div class="eyebrow">Topics you keep missing</div><div class="card" style="padding:8px 14px"><div class="tops" style="padding:0">${reps.slice(0,12).map(([k,n])=>{const e=L.find(x=>tkey(x.topic)===k);return `<button data-topic="${esc(topicName(e))}"><span>${esc(topicName(e))} <small style="color:var(--muted)">· ${esc(CAT[e.cat]?CAT[e.cat].short:'')}</small></span><span class="tag rpt">×${n}</span></button>`}).join('')}</div></div>`:''}
+  ${nwhy?`<div class="eyebrow">Why you miss</div><div class="card">${WHY.filter(([k])=>wc[k]).sort((a,b)=>wc[b[0]]-wc[a[0]]).map(([k,t,tip])=>`<div class="hbar"><span>${esc(t)}</span><span class="tr"><i style="width:${wc[k]/wmax*100}%"></i></span><b>${wc[k]}</b><span class="tip">${esc(tip)}</span></div>`).join('')}</div>`:''}
+  <div class="eyebrow">By source</div><div class="card">${SOURCES.filter(s=>sc[s]).map(s=>`<div class="hbar"><span>${esc(s)}</span><span class="tr"><i style="width:${sc[s]/L.length*100}%"></i></span><b>${sc[s]}</b></div>`).join('')}</div>
+  ${foot()}`}
+
+/* ---------- Review: one card per miss, Leitner boxes at 1, 3, 7, 14 and 30 days ---------- */
+let RV={q:[],i:0,show:false,ahead:'',done:0,built:false};
+function buildQueue(){RV.q=live().filter(e=>RV.ahead?(!mastered(e)&&(RV.ahead==='all'||e.cat==RV.ahead)):isDue(e)).sort((a,b)=>(a.due||'').localeCompare(b.due||'')||(a.box||0)-(b.box||0)).map(e=>e.id);RV.i=0;RV.show=false}
+function renderReview(){
+  if(!RV.built){buildQueue();RV.built=true}
+  const L=live(),act=L.filter(e=>!mastered(e));
+  const cur=RV.q.slice(RV.i).map(id=>S.e[id]).find(e=>e&&!e.deleted);
+  if(!cur){
+    const nextDue=act.map(e=>e.due).sort()[0];
+    const cats=CATS.filter(([n])=>act.some(e=>e.cat===n));
+    app.innerHTML=`<div class="card" style="text-align:center"><h2>${RV.done?`Done: ${RV.done} reviewed`:'Nothing due'}</h2>
+      <p style="color:var(--muted);margin:0 0 14px">${act.length?`${act.length} miss${act.length>1?'es':''} in review${nextDue?` · next due ${esc(fmtDay(nextDue))}`:''}.`:L.length?'Everything you’ve logged is mastered.':'Log misses and they’ll come back here a day later.'}</p>
+      ${act.length?`<label class="f" for="ahead" style="text-align:left">Review ahead</label><div class="btnrow" style="flex-wrap:nowrap"><select id="ahead"><option value="all">Everything in review (${act.length})</option>${cats.map(([n,,s])=>`<option value="${n}">${esc(s)} (${act.filter(e=>e.cat===n).length})</option>`).join('')}</select><button class="btn" data-a="ahead">Start</button></div>`:''}</div>${foot()}`;
+    RV.ahead='';RV.built=false;RV.done=0;return}
+  RV.i=RV.q.indexOf(cur.id);
+  const c=CAT[cur.cat],prior=repeats(cur,L).length;
+  app.innerHTML=`<div class="prog"><span>${RV.ahead?'Reviewing ahead':'Due today'} · ${RV.i+1} of ${RV.q.length}</span><span>Box ${(cur.box||0)+1} of ${MASTER}</span></div>
+  <div class="fc"><div class="cat">${c?esc(c.full):'No category'}${prior?` · missed ${prior+1}×`:''}</div><h2>${esc(topicName(cur))}</h2>
+   ${cur.prompt?`<div class="q">${esc(cur.prompt)}</div>`:`<div class="q" style="color:var(--muted)">What’s the bottom line?</div>`}
+   ${RV.show?`<div class="ans"><div class="bl">${esc(cur.point)}</div>
+     ${cur.correct?`<div class="kv"><b>Answer</b>${esc(cur.correct)}${cur.picked?` <span style="color:var(--muted)">(you picked ${esc(cur.picked)})</span>`:''}</div>`:''}
+     ${cur.why?`<div class="kv"><b>Missed because</b>${esc(WHYN[cur.why])}</div>`:''}
+     ${cur.notes?`<div class="kv" style="white-space:pre-wrap"><b>Notes</b>${esc(cur.notes)}</div>`:''}</div>`:''}</div>
+  ${RV.show?`<div class="revbtns"><button class="btn bad" data-a="again">Again <small style="font-weight:400">· tomorrow</small></button><button class="btn good" data-a="got">Got it <small style="font-weight:400">· ${(cur.box||0)+1>=MASTER?'mastered':IVL[(cur.box||0)+1]+' days'}</small></button></div>`
+   :`<div class="revbtns" style="grid-template-columns:1fr"><button class="btn primary" data-a="show">Show the bottom line</button></div>`}
+  <div class="btnrow" style="justify-content:space-between;margin-top:10px"><button class="linkbtn" data-open="${esc(cur.id)}">Edit</button><button class="linkbtn" data-a="skip">Skip</button></div>`}
+function grade(ok){const e=S.e[RV.q[RV.i]];if(!e)return;const t=today();
+  e.box=ok?Math.min(MASTER,(e.box||0)+1):0;e.due=ok&&e.box<MASTER?addDays(t,IVL[e.box]):addDays(t,1);
+  e.rev=(e.rev||0)+1;e.last=t;e.ts=Date.now();save();RV.done++;RV.i++;RV.show=false;
+  if(ok&&e.box>=MASTER)toast('Mastered: '+topicName(e));render()}
+
+/* ---------- Study guide and exports ---------- */
+let GO={cat:'',inc:'active',since:'',order:'focus'};
+function guideData(){
+  const list=live().filter(e=>(!GO.cat||e.cat==GO.cat)&&(GO.inc==='all'||!mastered(e))&&(GO.inc!=='flag'||e.flag)&&(!GO.since||e.date>=GO.since));
+  const by={};
+  for(const e of list){const g=by[e.cat]||(by[e.cat]={c:CAT[e.cat]||{n:0,full:'Uncategorized',short:'Uncategorized',w:0},n:0,t:{}});g.n++;
+    const k=tkey(e.topic)||'~';(g.t[k]||(g.t[k]={name:topicName(e),items:[]})).items.push(e)}
+  const gs=Object.values(by).map(g=>({...g,t:Object.values(g.t).sort((a,b)=>b.items.length-a.items.length||a.name.localeCompare(b.name))}));
+  gs.sort(GO.order==='blueprint'?(a,b)=>a.c.n-b.c.n:(a,b)=>b.n*b.c.w-a.n*a.c.w||a.c.n-b.c.n);
+  return{list,gs}}
+const scopeText=()=>[GO.cat?CAT[GO.cat].full:'All categories',{active:'in review',all:'including mastered',flag:'high-yield only'}[GO.inc],GO.since?'since '+fmtDay(GO.since):''].filter(Boolean).join(' · ');
+function lineBits(e){const b=[];if(e.prompt)b.push('Asked: '+e.prompt);if(e.correct)b.push('Answer: '+e.correct+(e.picked?' (not '+e.picked+')':''));return b.join(' — ')}
+function guideHTML(){const{list,gs}=guideData();
+  if(!list.length)return `<div class="guide"><p class="none">No misses in this scope.</p></div>`;
+  const wc={};for(const e of list)if(e.why)wc[e.why]=(wc[e.why]||0)+1;
+  return `<div class="guide"><h1>ABEM Study Guide</h1><div class="sub">From ${list.length} missed question${list.length>1?'s':''} · ${esc(scopeText())} · ${esc(new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))}</div>
+  <table><thead><tr><th>Category</th><th class="r">Exam</th><th class="r">Misses</th><th class="r">Topics</th></tr></thead><tbody>${gs.map(g=>`<tr><td>${esc(g.c.n?g.c.n+'.0 '+g.c.full:g.c.full)}</td><td class="r">${g.c.w}%</td><td class="r">${g.n}</td><td class="r">${g.t.length}</td></tr>`).join('')}</tbody></table>
+  ${gs.map(g=>`<h2><span>${esc(g.c.n?g.c.n+'.0 '+g.c.full:g.c.full)}</span><small>${g.c.w}% of exam · ${g.n} miss${g.n>1?'es':''}</small></h2>
+   ${g.t.map(t=>`<h3>${esc(t.name)}${t.items.length>1?`<span class="x">missed ${t.items.length}×</span>`:''}${t.items.some(e=>e.flag)?' <span class="x" style="color:var(--warn)">high-yield</span>':''}</h3>
+    <ul>${t.items.map(e=>`<li>${esc(e.point)}${lineBits(e)?`<span class="sm">${esc(lineBits(e))}</span>`:''}${e.notes?`<span class="sm" style="white-space:pre-wrap">${esc(e.notes)}</span>`:''}</li>`).join('')}</ul>`).join('')}`).join('')}
+  ${Object.keys(wc).length?`<h2><span>Your miss patterns</span></h2><ul>${WHY.filter(([k])=>wc[k]).sort((a,b)=>wc[b[0]]-wc[a[0]]).map(([k,t,tip])=>`<li><b>${esc(t)}</b> (${wc[k]}): ${esc(tip)}</li>`).join('')}</ul>`:''}</div>`}
+function guideMD(){const{list,gs}=guideData();
+  let s=`# ABEM Study Guide\n\n_From ${list.length} missed questions · ${scopeText()} · ${today()}_\n\n| Category | Exam | Misses |\n|---|---:|---:|\n`;
+  s+=gs.map(g=>`| ${g.c.n?g.c.n+'.0 ':''}${g.c.full} | ${g.c.w}% | ${g.n} |`).join('\n')+'\n';
+  for(const g of gs){s+=`\n## ${g.c.n?g.c.n+'.0 ':''}${g.c.full} (${g.c.w}% of exam, ${g.n} missed)\n`;
+    for(const t of g.t){s+=`\n### ${t.name}${t.items.length>1?` (missed ${t.items.length}×)`:''}${t.items.some(e=>e.flag)?' ★':''}\n`;
+      for(const e of t.items){s+=`- ${e.point}\n`;const b=lineBits(e);if(b)s+=`  - ${b}\n`;if(e.notes)s+=`  - ${e.notes.replace(/\n+/g,' ')}\n`}}}
+  return s}
+const ankiEsc=s=>esc(s).replace(/\t/g,' ').replace(/\r?\n/g,'<br>');
+function ankiTxt(){const{list}=guideData();
+  const tagify=s=>s.replace(/&/g,'and').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const lines=['#separator:tab','#html:true','#notetype:Basic','#deck:EM Board Review::Errata','#tags column:3'];
+  for(const e of list){const c=CAT[e.cat];
+    const front=`<div style="font-size:.8em;color:#5A6A7E">${c?ankiEsc(c.full):''}</div><b>${ankiEsc(topicName(e))}</b>${e.prompt?'<br><br>'+ankiEsc(e.prompt):''}`;
+    const back=`${ankiEsc(e.point)}${e.correct?'<br><br><b>Answer:</b> '+ankiEsc(e.correct):''}${e.notes?'<br><br><span style="font-size:.9em">'+ankiEsc(e.notes)+'</span>':''}`;
+    const tags=['Errata',c?'Errata::'+pad(c.n)+'_'+tagify(c.short):'',e.src?'Errata::'+tagify(e.src):'',e.flag?'Errata::high_yield':''].filter(Boolean).join(' ');
+    lines.push([front,back,tags].join('\t'))}
+  return lines.join('\n')+'\n'}
+function csv(){const{list}=guideData();const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const H=['Date','Source','Question ID','Category','Exam weight','Topic','Bottom line','Why missed','What it asked','I picked','Correct','Notes','High-yield','Status'];
+  return [H.join(',')].concat(list.map(e=>[e.date,e.src,e.qid,CAT[e.cat]?CAT[e.cat].full:'',CAT[e.cat]?CAT[e.cat].w+'%':'',e.topic,e.point,WHYN[e.why]||'',e.prompt,e.picked,e.correct,e.notes,e.flag?'yes':'',mastered(e)?'Mastered':'In review'].map(q).join(','))).join('\r\n')+'\r\n'}
+function download(name,text,type){const b=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function renderGuide(){
+  const n=live().length;
+  app.innerHTML=`<div class="card noprint"><h2>Study guide</h2><div class="opts">
+    <div><label class="f" for="gcat">Category</label><select id="gcat"><option value="">All categories</option>${CATS.map(([c,,s])=>`<option value="${c}"${GO.cat==c?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
+    <div><label class="f" for="ginc">Include</label><select id="ginc">${[['active','In review'],['all','Everything, mastered too'],['flag','High-yield only']].map(([k,t])=>`<option value="${k}"${GO.inc===k?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label class="f" for="gord">Order</label><select id="gord"><option value="focus"${GO.order==='focus'?' selected':''}>Focus first (misses × exam weight)</option><option value="blueprint"${GO.order==='blueprint'?' selected':''}>Blueprint order</option></select></div>
+    <div><label class="f" for="gsince">Logged since</label><input type="date" id="gsince" value="${esc(GO.since)}"></div></div>
+   <div class="exbtns">
+    <button class="btn primary" data-a="print">Print or save PDF</button>
+    <button class="btn" data-a="copymd">Copy as Markdown</button>
+    <button class="btn" data-a="dlmd">Download .md</button>
+    <button class="btn" data-a="anki">Anki cards (.txt)</button>
+    <button class="btn" data-a="csv">Spreadsheet (.csv)</button>
+    <button class="btn" data-a="backup">Back up log (.json)</button>
+   </div>
+   <p class="foot" style="margin-top:10px">Anki: File → Import the .txt; it makes Basic cards in <i>EM Board Review::Errata</i>, tagged by blueprint category. The backup restores here on any device: <label class="linkbtn filebtn" style="display:inline">Restore from backup<input type="file" id="restore" accept=".json,application/json"></label></p></div>
+  <div id="gout">${n?guideHTML():'<div class="card empty">Log misses and your study guide builds itself here.</div>'}</div>`}
+function guideRefresh(){document.getElementById('gout').innerHTML=guideHTML()}
+
+/* ---------- events ---------- */
+app.addEventListener('click',e=>{
+  const s=e.target.closest('[data-src]');if(s){F.src=s.dataset.src;document.querySelectorAll('#fsrc button').forEach(b=>b.classList.toggle('on',b===s));return}
+  const w=e.target.closest('[data-why]');if(w){F.why=F.why===w.dataset.why?'':w.dataset.why;document.querySelectorAll('#fwhy .chip').forEach(b=>b.classList.toggle('on',b.dataset.why===F.why));return}
+  const o=e.target.closest('[data-open]');if(o){location.hash='e/'+encodeURIComponent(o.dataset.open);return}
+  const tp=e.target.closest('[data-topic]');if(tp){LF={q:tp.dataset.topic,cat:'',why:'',src:'',st:''};location.hash='list';return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='add'){const d=readForm();if(!check(d))return;const id=uid(),now=Date.now();
+    {const pr=repeats({id:null,topic:d.topic},live());if(pr.length)d.topic=topicName(pr[pr.length-1])} // keep the first spelling of a repeat topic
+    S.e[id]={id,created:now,ts:now,...d,box:0,due:addDays(d.date>today()?d.date:today(),1),rev:0};S.src=d.src;save();
+    const n=repeats(S.e[id],live()).length;toast(n?`Saved. ${topicName(S.e[id])}: missed ${n+1}× now.`:'Saved.');render();document.getElementById('fcat').focus({preventScroll:true});return}
+  if(a==='upd'){const id=F.id,d=readForm();if(!check(d))return;Object.assign(S.e[id],d,{ts:Date.now()});save();toast('Saved.');history.back();return}
+  if(a==='del'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}
+    const id=F.id;S.e[id]={id,deleted:true,ts:Date.now()};save();toast('Deleted.');location.hash='list';return}
+  if(a==='master'||a==='unmaster'){const x=S.e[F.id];x.box=a==='master'?MASTER:0;x.due=addDays(today(),1);x.ts=Date.now();save();render(true);return}
+  if(a==='clearf'){LF={q:'',cat:'',why:'',src:'',st:''};renderList();return}
+  if(a==='show'){RV.show=true;render(true);return}
+  if(a==='got'||a==='again'){grade(a==='got');return}
+  if(a==='skip'){RV.i++;RV.show=false;render();return}
+  if(a==='ahead'){RV.ahead=document.getElementById('ahead').value;RV.done=0;buildQueue();RV.built=true;render();return}
+  if(a==='print'){window.print();return}
+  if(a==='copymd'){const md=guideMD();(navigator.clipboard?navigator.clipboard.writeText(md):Promise.reject()).then(()=>toast('Copied as Markdown.'),()=>{download('ABEM Study Guide.md',guideMD(),'text/markdown;charset=utf-8')});return}
+  if(a==='dlmd'){download('ABEM Study Guide '+today()+'.md',guideMD(),'text/markdown;charset=utf-8');return}
+  if(a==='anki'){const n=guideData().list.length;if(!n){toast('No misses in this scope.');return}download('Errata Anki '+today()+'.txt',ankiTxt());toast(`${n} card${n>1?'s':''} ready to import.`);return}
+  if(a==='csv'){download('Errata '+today()+'.csv','﻿'+csv(),'text/csv;charset=utf-8');return}
+  if(a==='backup'){download('Errata backup '+today()+'.json',JSON.stringify({app:'errata',version:1,exported:new Date().toISOString(),e:S.e},null,1),'application/json');return}
+});
+app.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='ftopic'){repHint();return}
+  if(t.id==='lq'){LF.q=t.value;listOut();return}});
+app.addEventListener('change',e=>{const t=e.target;
+  if(['lcat','lwhy','lsrc','lst'].includes(t.id)){LF[{lcat:'cat',lwhy:'why',lsrc:'src',lst:'st'}[t.id]]=t.value;listOut();return}
+  if(['gcat','ginc','gord','gsince'].includes(t.id)){GO[{gcat:'cat',ginc:'inc',gord:'order',gsince:'since'}[t.id]]=t.value;guideRefresh();return}
+  if(t.id==='restore'&&t.files&&t.files[0]){const f=t.files[0];f.text().then(txt=>{let d;try{d=JSON.parse(txt)}catch(_){}
+    if(!d||d.app!=='errata'||typeof d.e!=='object'){toast('That file isn’t an Errata backup.');return}
+    const before=live().length;S.e=mergeMap(d.e,S.e);writeNow();toast(`Restored. ${live().length-before} new miss${live().length-before===1?'':'es'} added.`);render()});return}});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){const b=document.querySelector('[data-a="add"],[data-a="upd"]');if(b){e.preventDefault();b.click()}return}
+  if(route().v!=='review'||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;
+  if(e.key===' '&&document.querySelector('[data-a="show"]')){e.preventDefault();RV.show=true;render(true)}
+  else if(RV.show&&(e.key==='1'||e.key==='2')){grade(e.key==='2')}});
+window.addEventListener('hashchange',()=>{if(route().v!=='review'){RV.q=[];RV.ahead='';RV.done=0;RV.built=false}render()});
+/* Always open on Log a miss, blank. */
+if(location.hash&&location.hash!=='#log')history.replaceState(null,'',location.pathname+location.search+'#log');
+window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash!=='#log'){history.replaceState(null,'',location.pathname+location.search+'#log');render()}});
+render();
+</script>
+</body>
+</html>
