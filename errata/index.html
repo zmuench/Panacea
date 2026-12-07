@@ -181,6 +181,7 @@ details.more[open]>summary::before{content:"– "}
 .guide th,.guide td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 .guide th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .guide td.r,.guide th.r{text-align:right;font-variant-numeric:tabular-nums}
+.guide .pert{margin:4px 0 0 20px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:.88rem;border-radius:0 6px 6px 0;break-inside:avoid}
 .guide .none{color:var(--muted);font-style:italic}
 @media (max-width:560px){.guide{padding:18px 16px}}
 
@@ -255,6 +256,12 @@ const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);retu
 const fmtDay=s=>s?new Date(s+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tkey=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-•*·]\s*/,'').trim()).filter(Boolean);
+function unionLines(...ts){const seen=new Set(),out=[];for(const t of ts)for(const l of lines(t)){const k=l.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(l)}}return out}
+const vsOf=e=>(e.vs||e.picked||'').trim();
+/* pertinents pooled across every miss of one topic: positives, negatives, and differentiators per thing it was confused with */
+function pertOf(items){const vs={};for(const e of items){if(!lines(e.diff).length)continue;const k=tkey(vsOf(e))||'~';(vs[k]||(vs[k]={name:vsOf(e),t:[]})).t.push(e.diff)}
+  return{pos:unionLines(...items.map(e=>e.pos)),neg:unionLines(...items.map(e=>e.neg)),vs:Object.values(vs).map(v=>({name:v.name,l:unionLines(...v.t)}))}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const live=()=>Object.values(S.e).filter(e=>!e.deleted).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
 const mastered=e=>(e.box||0)>=MASTER;
@@ -340,17 +347,28 @@ function formHTML(e,isEdit){
     <textarea id="fnotes">${esc(e.notes)}</textarea>
     <label class="ck"><input type="checkbox" id="fflag"${e.flag?' checked':''}> Flag as high-yield</label>
   </details>
+  <details class="more"${(e.pos||e.neg||e.diff||e.vs)?' open':''}><summary>Pertinents for Anki cards</summary>
+    <label class="f" for="fpos">Pertinent positives <span class="hint">(what points to it; one per line)</span></label>
+    <textarea id="fpos" placeholder="ST depression V1–V3&#10;Tall R in V2&#10;Upright T waves V1–V3">${esc(e.pos)}</textarea>
+    <label class="f" for="fneg">Pertinent negatives <span class="hint">(what’s absent or argues against it; one per line)</span></label>
+    <textarea id="fneg">${esc(e.neg)}</textarea>
+    <label class="f" for="fvs">Confused with <span class="hint">(blank uses what you picked)</span></label>
+    <input type="text" id="fvs" value="${esc(e.vs)}" autocomplete="off" placeholder="e.g. Anterior ischemia">
+    <label class="f" for="fdiff">Differentiating factors <span class="hint">(how to tell them apart; one per line)</span></label>
+    <textarea id="fdiff">${esc(e.diff)}</textarea>
+  </details>
   <div class="err" id="ferr" hidden></div>`}
 function repHint(){const el=document.getElementById('frep');if(!el)return;
   const t=document.getElementById('ftopic').value;const prior=repeats({id:F.id,topic:t},live());
   if(!prior.length){el.innerHTML='';return}
   const pts=[...new Set(prior.map(x=>x.point).filter(Boolean))].slice(0,3);
-  el.innerHTML=`<div class="rep"><b>Missed ${prior.length} time${prior.length>1?'s':''} before</b> (last ${esc(fmtDay(prior[0].date))}).${pts.length?`<ul>${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</div>`;
+  el.innerHTML=`<div class="rep"><b>Missed ${prior.length} time${prior.length>1?'s':''} before</b> (last ${esc(fmtDay(prior[0].date))}).${pts.length?`<ul>${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${prior.some(x=>x.pos||x.neg||x.diff)?'<button type="button" class="linkbtn" data-a="useprior">Use the earlier pertinents</button>':''}</div>`;
   const c=document.getElementById('fcat');if(!c.value)c.value=prior[0].cat}
 function readForm(){
   const v=id=>document.getElementById(id).value.trim();
   return{src:F.src,qid:v('fqid'),date:v('fdate')||today(),cat:+v('fcat')||0,topic:v('ftopic'),point:v('fpoint'),why:F.why,
-    prompt:v('fprompt'),picked:v('fpicked'),correct:v('fcorrect'),notes:v('fnotes'),flag:document.getElementById('fflag').checked}}
+    prompt:v('fprompt'),picked:v('fpicked'),correct:v('fcorrect'),notes:v('fnotes'),flag:document.getElementById('fflag').checked,
+    pos:v('fpos'),neg:v('fneg'),vs:v('fvs'),diff:v('fdiff')}}
 function check(d){const er=document.getElementById('ferr');
   const miss=[!d.cat&&'a category',!d.point&&'the bottom line'].filter(Boolean);
   if(miss.length){er.textContent='Add '+miss.join(' and ')+'.';er.hidden=false;(document.getElementById(!d.cat?'fcat':'fpoint')).focus();return false}
@@ -456,17 +474,20 @@ function renderReview(){
    ${RV.show?`<div class="ans"><div class="bl">${esc(cur.point)}</div>
      ${cur.correct?`<div class="kv"><b>Answer</b>${esc(cur.correct)}${cur.picked?` <span style="color:var(--muted)">(you picked ${esc(cur.picked)})</span>`:''}</div>`:''}
      ${cur.why?`<div class="kv"><b>Missed because</b>${esc(WHYN[cur.why])}</div>`:''}
+     ${pertKV(pertOf([cur]))}
      ${cur.notes?`<div class="kv" style="white-space:pre-wrap"><b>Notes</b>${esc(cur.notes)}</div>`:''}</div>`:''}</div>
   ${RV.show?`<div class="revbtns"><button class="btn bad" data-a="again">Again <small style="font-weight:400">· tomorrow</small></button><button class="btn good" data-a="got">Got it <small style="font-weight:400">· ${(cur.box||0)+1>=MASTER?'mastered':IVL[(cur.box||0)+1]+' days'}</small></button></div>`
    :`<div class="revbtns" style="grid-template-columns:1fr"><button class="btn primary" data-a="show">Show the bottom line</button></div>`}
   <div class="btnrow" style="justify-content:space-between;margin-top:10px"><button class="linkbtn" data-open="${esc(cur.id)}">Edit</button><button class="linkbtn" data-a="skip">Skip</button></div>`}
+function pertKV(p){return (p.pos.length?`<div class="kv"><b>Positives</b>${esc(p.pos.join('; '))}</div>`:'')+(p.neg.length?`<div class="kv"><b>Negatives</b>${esc(p.neg.join('; '))}</div>`:'')
+  +p.vs.map(v=>`<div class="kv"><b>${v.name?'vs '+esc(v.name):'Sets it apart'}</b>${esc(v.l.join('; '))}</div>`).join('')}
 function grade(ok){const e=S.e[RV.q[RV.i]];if(!e)return;const t=today();
   e.box=ok?Math.min(MASTER,(e.box||0)+1):0;e.due=ok&&e.box<MASTER?addDays(t,IVL[e.box]):addDays(t,1);
   e.rev=(e.rev||0)+1;e.last=t;e.ts=Date.now();save();RV.done++;RV.i++;RV.show=false;
   if(ok&&e.box>=MASTER)toast('Mastered: '+topicName(e));render()}
 
 /* ---------- Study guide and exports ---------- */
-let GO={cat:'',inc:'active',since:'',order:'focus'};
+let GO={cat:'',inc:'active',since:'',order:'focus',cards:{bl:true,pert:true,diff:true}};
 function guideData(){
   const list=live().filter(e=>(!GO.cat||e.cat==GO.cat)&&(GO.inc==='all'||!mastered(e))&&(GO.inc!=='flag'||e.flag)&&(!GO.since||e.date>=GO.since));
   const by={};
@@ -484,28 +505,45 @@ function guideHTML(){const{list,gs}=guideData();
   <table><thead><tr><th>Category</th><th class="r">Exam</th><th class="r">Misses</th><th class="r">Topics</th></tr></thead><tbody>${gs.map(g=>`<tr><td>${esc(g.c.n?g.c.n+'.0 '+g.c.full:g.c.full)}</td><td class="r">${g.c.w}%</td><td class="r">${g.n}</td><td class="r">${g.t.length}</td></tr>`).join('')}</tbody></table>
   ${gs.map(g=>`<h2><span>${esc(g.c.n?g.c.n+'.0 '+g.c.full:g.c.full)}</span><small>${g.c.w}% of exam · ${g.n} miss${g.n>1?'es':''}</small></h2>
    ${g.t.map(t=>`<h3>${esc(t.name)}${t.items.length>1?`<span class="x">missed ${t.items.length}×</span>`:''}${t.items.some(e=>e.flag)?' <span class="x" style="color:var(--warn)">high-yield</span>':''}</h3>
-    <ul>${t.items.map(e=>`<li>${esc(e.point)}${lineBits(e)?`<span class="sm">${esc(lineBits(e))}</span>`:''}${e.notes?`<span class="sm" style="white-space:pre-wrap">${esc(e.notes)}</span>`:''}</li>`).join('')}</ul>`).join('')}`).join('')}
+    <ul>${t.items.map(e=>`<li>${esc(e.point)}${lineBits(e)?`<span class="sm">${esc(lineBits(e))}</span>`:''}${e.notes?`<span class="sm" style="white-space:pre-wrap">${esc(e.notes)}</span>`:''}</li>`).join('')}</ul>${pertGuide(pertOf(t.items))}`).join('')}`).join('')}
   ${Object.keys(wc).length?`<h2><span>Your miss patterns</span></h2><ul>${WHY.filter(([k])=>wc[k]).sort((a,b)=>wc[b[0]]-wc[a[0]]).map(([k,t,tip])=>`<li><b>${esc(t)}</b> (${wc[k]}): ${esc(tip)}</li>`).join('')}</ul>`:''}</div>`}
+function pertGuide(p){const r=[];if(p.pos.length)r.push(`<b>Points to it:</b> ${esc(p.pos.join('; '))}`);if(p.neg.length)r.push(`<b>Against it / absent:</b> ${esc(p.neg.join('; '))}`);
+  for(const v of p.vs)r.push(`<b>${v.name?'vs '+esc(v.name):'Sets it apart'}:</b> ${esc(v.l.join('; '))}`);
+  return r.length?`<div class="pert">${r.map(x=>`<div>${x}</div>`).join('')}</div>`:''}
 function guideMD(){const{list,gs}=guideData();
   let s=`# ABEM Study Guide\n\n_From ${list.length} missed questions · ${scopeText()} · ${today()}_\n\n| Category | Exam | Misses |\n|---|---:|---:|\n`;
   s+=gs.map(g=>`| ${g.c.n?g.c.n+'.0 ':''}${g.c.full} | ${g.c.w}% | ${g.n} |`).join('\n')+'\n';
   for(const g of gs){s+=`\n## ${g.c.n?g.c.n+'.0 ':''}${g.c.full} (${g.c.w}% of exam, ${g.n} missed)\n`;
     for(const t of g.t){s+=`\n### ${t.name}${t.items.length>1?` (missed ${t.items.length}×)`:''}${t.items.some(e=>e.flag)?' ★':''}\n`;
-      for(const e of t.items){s+=`- ${e.point}\n`;const b=lineBits(e);if(b)s+=`  - ${b}\n`;if(e.notes)s+=`  - ${e.notes.replace(/\n+/g,' ')}\n`}}}
+      for(const e of t.items){s+=`- ${e.point}\n`;const b=lineBits(e);if(b)s+=`  - ${b}\n`;if(e.notes)s+=`  - ${e.notes.replace(/\n+/g,' ')}\n`}
+      const p=pertOf(t.items);if(p.pos.length)s+=`- **Points to it:** ${p.pos.join('; ')}\n`;if(p.neg.length)s+=`- **Against it / absent:** ${p.neg.join('; ')}\n`;
+      for(const v of p.vs)s+=`- **${v.name?'vs '+v.name:'Sets it apart'}:** ${v.l.join('; ')}\n`}}
   return s}
 const ankiEsc=s=>esc(s).replace(/\t/g,' ').replace(/\r?\n/g,'<br>');
-function ankiTxt(){const{list}=guideData();
-  const tagify=s=>s.replace(/&/g,'and').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
-  const lines=['#separator:tab','#html:true','#notetype:Basic','#deck:EM Board Review::Errata','#tags column:3'];
-  for(const e of list){const c=CAT[e.cat];
-    const front=`<div style="font-size:.8em;color:#5A6A7E">${c?ankiEsc(c.full):''}</div><b>${ankiEsc(topicName(e))}</b>${e.prompt?'<br><br>'+ankiEsc(e.prompt):''}`;
-    const back=`${ankiEsc(e.point)}${e.correct?'<br><br><b>Answer:</b> '+ankiEsc(e.correct):''}${e.notes?'<br><br><span style="font-size:.9em">'+ankiEsc(e.notes)+'</span>':''}`;
-    const tags=['Errata',c?'Errata::'+pad(c.n)+'_'+tagify(c.short):'',e.src?'Errata::'+tagify(e.src):'',e.flag?'Errata::high_yield':''].filter(Boolean).join(' ');
-    lines.push([front,back,tags].join('\t'))}
+function ankiCards(){const{list}=guideData();const C=GO.cards;const out=[];
+  const tagify=x=>x.replace(/&/g,'and').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const tagsFor=(c,items)=>['Errata',c?'Errata::'+pad(c.n)+'_'+tagify(c.short):'',...new Set(items.map(e=>e.src?'Errata::'+tagify(e.src):'')),items.some(e=>e.flag)?'Errata::high_yield':''].filter(Boolean).join(' ');
+  const head=(c,t,q)=>`<div style="font-size:.8em;color:#5A6A7E">${c?ankiEsc(c.full):''}</div><b>${ankiEsc(t)}</b>${q?'<br><br>'+q:''}`;
+  const ul=a=>`<ul style="display:inline-block;text-align:left;margin:0;padding-left:1.2em">${a.map(x=>`<li>${ankiEsc(x)}</li>`).join('')}</ul>`;
+  const ask=t=>`<i style="color:#1D4ED0">${t}</i>`;
+  if(C.bl)for(const e of list){const c=CAT[e.cat];
+    out.push({g:'errata-'+e.id,kind:'bl',f:head(c,topicName(e),e.prompt?ankiEsc(e.prompt):''),
+      b:`${ankiEsc(e.point)}${e.correct?'<br><br><b>Answer:</b> '+ankiEsc(e.correct):''}${e.notes?'<br><br><span style="font-size:.9em">'+ankiEsc(e.notes)+'</span>':''}`,tags:tagsFor(c,[e])})}
+  // one card per topic for positives, one for negatives, one per thing it was confused with; ids are stable so re-importing updates them
+  const by={};for(const e of list){const k=tkey(e.topic);if(k)(by[k]||(by[k]=[])).push(e)}
+  for(const[k,items]of Object.entries(by)){const c=CAT[items[0].cat],name=topicName(items[0]),p=pertOf(items),slug=k.replace(/[^a-z0-9]+/g,'_');
+    if(C.pert&&p.pos.length)out.push({g:'errata-pos-'+slug,kind:'pert',f:head(c,name,ask('Pertinent positives?')),b:ul(p.pos),tags:tagsFor(c,items)});
+    if(C.pert&&p.neg.length)out.push({g:'errata-neg-'+slug,kind:'pert',f:head(c,name,ask('Pertinent negatives?')),b:ul(p.neg),tags:tagsFor(c,items)});
+    if(C.diff)for(const v of p.vs)out.push({g:'errata-vs-'+slug+'-'+(tkey(v.name).replace(/[^a-z0-9]+/g,'_')||'x'),kind:'diff',
+      f:head(c,v.name?`${name} vs ${v.name}`:name,ask(v.name?'What tells them apart?':'What sets it apart?')),b:ul(v.l),tags:tagsFor(c,items)})}
+  return out}
+function ankiTxt(){const lines=['#separator:tab','#html:true','#notetype:Basic','#deck:EM Board Review::Errata','#guid column:1','#tags column:4'];
+  for(const x of ankiCards())lines.push([x.g,x.f,x.b,x.tags].join('\t'));
   return lines.join('\n')+'\n'}
+function cardCount(){const a=ankiCards();const n=k=>a.filter(x=>x.kind===k).length;return{all:a.length,bl:n('bl'),pert:n('pert'),diff:n('diff')}}
 function csv(){const{list}=guideData();const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const H=['Date','Source','Question ID','Category','Exam weight','Topic','Bottom line','Why missed','What it asked','I picked','Correct','Notes','High-yield','Status'];
-  return [H.join(',')].concat(list.map(e=>[e.date,e.src,e.qid,CAT[e.cat]?CAT[e.cat].full:'',CAT[e.cat]?CAT[e.cat].w+'%':'',e.topic,e.point,WHYN[e.why]||'',e.prompt,e.picked,e.correct,e.notes,e.flag?'yes':'',mastered(e)?'Mastered':'In review'].map(q).join(','))).join('\r\n')+'\r\n'}
+  const H=['Date','Source','Question ID','Category','Exam weight','Topic','Bottom line','Why missed','What it asked','I picked','Correct','Notes','Pertinent positives','Pertinent negatives','Confused with','Differentiating factors','High-yield','Status'];
+  return [H.join(',')].concat(list.map(e=>[e.date,e.src,e.qid,CAT[e.cat]?CAT[e.cat].full:'',CAT[e.cat]?CAT[e.cat].w+'%':'',e.topic,e.point,WHYN[e.why]||'',e.prompt,e.picked,e.correct,e.notes,lines(e.pos).join('; '),lines(e.neg).join('; '),vsOf(e),lines(e.diff).join('; '),e.flag?'yes':'',mastered(e)?'Mastered':'In review'].map(q).join(','))).join('\r\n')+'\r\n'}
 function download(name,text,type){const b=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function renderGuide(){
   const n=live().length;
@@ -514,22 +552,29 @@ function renderGuide(){
     <div><label class="f" for="ginc">Include</label><select id="ginc">${[['active','In review'],['all','Everything, mastered too'],['flag','High-yield only']].map(([k,t])=>`<option value="${k}"${GO.inc===k?' selected':''}>${t}</option>`).join('')}</select></div>
     <div><label class="f" for="gord">Order</label><select id="gord"><option value="focus"${GO.order==='focus'?' selected':''}>Focus first (misses × exam weight)</option><option value="blueprint"${GO.order==='blueprint'?' selected':''}>Blueprint order</option></select></div>
     <div><label class="f" for="gsince">Logged since</label><input type="date" id="gsince" value="${esc(GO.since)}"></div></div>
+   <label class="f" style="margin-top:12px">Anki cards to make</label>
+   <div class="chips" id="gcards">${[['bl','Bottom line, one per miss'],['pert','Pertinent positives and negatives'],['diff','Differentiating factors']].map(([k,t])=>`<button type="button" class="chip${GO.cards[k]?' on':''}" data-card="${k}">${t}</button>`).join('')}</div>
+   <p class="note" id="gcount" style="font-size:.85rem;color:var(--muted);margin:6px 0 0"></p>
    <div class="exbtns">
     <button class="btn primary" data-a="print">Print or save PDF</button>
     <button class="btn" data-a="copymd">Copy as Markdown</button>
     <button class="btn" data-a="dlmd">Download .md</button>
-    <button class="btn" data-a="anki">Anki cards (.txt)</button>
+    <button class="btn" data-a="anki" id="ankibtn">Anki cards (.txt)</button>
     <button class="btn" data-a="csv">Spreadsheet (.csv)</button>
     <button class="btn" data-a="backup">Back up log (.json)</button>
    </div>
-   <p class="foot" style="margin-top:10px">Anki: File → Import the .txt; it makes Basic cards in <i>EM Board Review::Errata</i>, tagged by blueprint category. The backup restores here on any device: <label class="linkbtn filebtn" style="display:inline">Restore from backup<input type="file" id="restore" accept=".json,application/json"></label></p></div>
-  <div id="gout">${n?guideHTML():'<div class="card empty">Log misses and your study guide builds itself here.</div>'}</div>`}
-function guideRefresh(){document.getElementById('gout').innerHTML=guideHTML()}
+   <p class="foot" style="margin-top:10px">Anki: File → Import the .txt; it makes Basic cards in <i>EM Board Review::Errata</i>, tagged by blueprint category. Pertinent and differentiating cards are one per topic, pooled across every miss of that topic. Each card keeps the same ID, so importing again later updates your cards instead of duplicating them. The backup restores here on any device: <label class="linkbtn filebtn" style="display:inline">Restore from backup<input type="file" id="restore" accept=".json,application/json"></label></p></div>
+  <div id="gout">${n?guideHTML():'<div class="card empty">Log misses and your study guide builds itself here.</div>'}</div>`;countCards()}
+function countCards(){const c=cardCount(),el=document.getElementById('gcount');if(!el)return;
+  el.textContent=c.all?`${c.all} card${c.all>1?'s':''}: ${c.bl} bottom-line, ${c.pert} pertinent, ${c.diff} differentiating.`+(GO.cards.pert&&!c.pert||GO.cards.diff&&!c.diff?' Add pertinents to a miss (under “Pertinents for Anki cards”) to get the others.':''):'No cards in this scope.';
+  document.getElementById('ankibtn').textContent=`Anki cards (${c.all})`}
+function guideRefresh(){document.getElementById('gout').innerHTML=guideHTML();countCards()}
 
 /* ---------- events ---------- */
 app.addEventListener('click',e=>{
   const s=e.target.closest('[data-src]');if(s){F.src=s.dataset.src;document.querySelectorAll('#fsrc button').forEach(b=>b.classList.toggle('on',b===s));return}
   const w=e.target.closest('[data-why]');if(w){F.why=F.why===w.dataset.why?'':w.dataset.why;document.querySelectorAll('#fwhy .chip').forEach(b=>b.classList.toggle('on',b.dataset.why===F.why));return}
+  const cd=e.target.closest('[data-card]');if(cd){GO.cards[cd.dataset.card]=!GO.cards[cd.dataset.card];cd.classList.toggle('on',GO.cards[cd.dataset.card]);countCards();return}
   const o=e.target.closest('[data-open]');if(o){location.hash='e/'+encodeURIComponent(o.dataset.open);return}
   const tp=e.target.closest('[data-topic]');if(tp){LF={q:tp.dataset.topic,cat:'',why:'',src:'',st:''};location.hash='list';return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
@@ -541,6 +586,10 @@ app.addEventListener('click',e=>{
   if(a==='del'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}
     const id=F.id;S.e[id]={id,deleted:true,ts:Date.now()};save();toast('Deleted.');location.hash='list';return}
   if(a==='master'||a==='unmaster'){const x=S.e[F.id];x.box=a==='master'?MASTER:0;x.due=addDays(today(),1);x.ts=Date.now();save();render(true);return}
+  if(a==='useprior'){const pr=repeats({id:F.id,topic:document.getElementById('ftopic').value},live());const p=pertOf(pr);
+    const fill=(id,arr)=>{const el=document.getElementById(id);el.value=unionLines(el.value,arr.join('\n')).join('\n')};
+    fill('fpos',p.pos);fill('fneg',p.neg);if(p.vs.length){const v=p.vs[0];if(!document.getElementById('fvs').value)document.getElementById('fvs').value=v.name;fill('fdiff',v.l)}
+    b.closest('form,.card').querySelectorAll('details.more')[1].open=true;toast('Earlier pertinents added; edit as needed.');return}
   if(a==='clearf'){LF={q:'',cat:'',why:'',src:'',st:''};renderList();return}
   if(a==='show'){RV.show=true;render(true);return}
   if(a==='got'||a==='again'){grade(a==='got');return}
@@ -549,7 +598,7 @@ app.addEventListener('click',e=>{
   if(a==='print'){window.print();return}
   if(a==='copymd'){const md=guideMD();(navigator.clipboard?navigator.clipboard.writeText(md):Promise.reject()).then(()=>toast('Copied as Markdown.'),()=>{download('ABEM Study Guide.md',guideMD(),'text/markdown;charset=utf-8')});return}
   if(a==='dlmd'){download('ABEM Study Guide '+today()+'.md',guideMD(),'text/markdown;charset=utf-8');return}
-  if(a==='anki'){const n=guideData().list.length;if(!n){toast('No misses in this scope.');return}download('Errata Anki '+today()+'.txt',ankiTxt());toast(`${n} card${n>1?'s':''} ready to import.`);return}
+  if(a==='anki'){const n=ankiCards().length;if(!n){toast('No cards in this scope.');return}download('Errata Anki '+today()+'.txt',ankiTxt());toast(`${n} card${n>1?'s':''} ready to import.`);return}
   if(a==='csv'){download('Errata '+today()+'.csv','﻿'+csv(),'text/csv;charset=utf-8');return}
   if(a==='backup'){download('Errata backup '+today()+'.json',JSON.stringify({app:'errata',version:1,exported:new Date().toISOString(),e:S.e},null,1),'application/json');return}
 });
