@@ -1,0 +1,37 @@
+{
+  "id": "/dispo/",
+  "name": "Dispo — ED MDM builder",
+  "short_name": "Dispo",
+  "description": "Flow-chart inputs that write the MDM and discharge instructions.",
+  "start_url": "/dispo/",
+  "scope": "/dispo/",
+  "display": "standalone",
+  "background_color": "#F3F5F7",
+  "theme_color": "#1E3550",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
