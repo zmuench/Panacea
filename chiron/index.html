@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chiron">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EBEFF2">
+<title>Chiron</title>
+<style>
+/* Chiron: bedside procedures. 23 EM procedures, each with indications and contraindications, an equipment checklist,
+   positioning and landmarks, steps with pearls, troubleshooting, pitfalls, complications and aftercare, plus a procedure note.
+   Base palette matches PANACEA; ehr.css (loaded last) applies the shared EHR look. */
+
+:root{
+  --bg:#EBEFF2;--surface:#FFFFFF;--ink:#14233A;--muted:#5A6A7E;--line:#D2DAE1;
+  --accent:#1D4ED0;--accent-ink:#FFFFFF;--accent-soft:#E1E9FB;
+  --warn:#A8261C;--warn-soft:#FBE7E5;--amber:#8A5A00;--amber-soft:#FCF0D6;--ok:#1D6E49;--ok-soft:#E1F2E9;--paper:#FBFCFD;
+  --f-body:"Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light only;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.titlerow{display:flex;align-items:center;gap:8px}
+.top h1{margin:0;font-size:1.5rem}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--muted);text-decoration:none}
+.homebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:700;font-size:.9rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:.82rem}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px;margin-top:10px}
+.stepbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.stepbtn .n{font-size:.7rem;font-weight:700;color:var(--muted)}
+.stepbtn .t{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stepbtn .sh{display:none}
+.mbar{display:none}
+.stepbtn[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.ph{display:flex;flex-direction:column;gap:3px}
+.ph .eb{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ph h2{margin:0;font-size:1.3rem}
+.ph .cue{margin:0;color:var(--muted);font-size:.9rem}
+.sec h3{margin:0 0 8px;font-size:.98rem}
+.sec{display:flex;flex-direction:column;gap:8px}
+.flab{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:.88rem;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.chip small{display:block;font-size:.72rem;opacity:.8;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.in{display:flex;flex-direction:column;gap:3px;min-width:92px;flex:1 1 92px;max-width:150px}
+.in>span{font-size:.74rem;font-weight:700;color:var(--muted)}
+.in input,.in select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:16px;width:100%;min-height:38px}
+.in input:focus,.in select:focus{outline:2px solid var(--accent);outline-offset:0}
+.in.wide{max-width:none;flex:2 1 180px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kpi{background:#F4F6F8;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.kpi.bad{background:var(--warn-soft)}.kpi.bad b{color:var(--warn)}
+.kpi.mid{background:var(--amber-soft)}.kpi.mid b{color:var(--amber)}
+.kpi.good{background:var(--ok-soft)}.kpi.good b{color:var(--ok)}
+table.set{width:100%;border-collapse:collapse;font-size:.92rem}
+table.set th,table.set td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.set th{width:34%;color:var(--muted);font-weight:700;font-size:.8rem}
+table.set td b{font-size:1.02rem}
+table.set td small{display:block;color:var(--muted)}
+.cite{font-size:.72rem;color:var(--muted);font-style:italic}
+.note-box{background:#F4F6F8;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.tcard{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;text-align:left;cursor:pointer}
+.tcard b{display:block}.tcard span{font-size:.8rem;color:var(--muted)}
+.tcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.flow{border-left:3px solid var(--accent);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:6px}
+.flow h4{margin:6px 0 0;font-size:.9rem}
+.out{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;max-height:calc(100vh - 90px);overflow:auto}
+.out h3{margin:0;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rec{border-radius:10px;padding:9px 11px;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.rec .h{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.rec .h b{font-size:.95rem}
+.rec p{margin:0;font-size:.86rem}
+.pri{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px}
+.rec.now{border-color:#E5A69F;background:#FFF7F6}.rec.now .pri{background:var(--warn-soft);color:var(--warn)}
+.rec.next{border-color:#EBCB86;background:#FFFCF4}.rec.next .pri{background:var(--amber-soft);color:var(--amber)}
+.rec.con .pri{background:var(--accent-soft);color:var(--accent)}
+.rec.ok{border-color:#A9D6BE;background:#F6FBF8}.rec.ok .pri{background:var(--ok-soft);color:var(--ok)}
+.miss{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.miss li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;cursor:pointer}
+.miss .bx{flex:none;width:18px;height:18px;border:1.5px solid #9AA9B8;border-radius:4px;margin-top:1px;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700}
+.miss li.done .bx{background:var(--ok);border-color:var(--ok)}
+.miss li.done .tx{color:var(--muted);text-decoration:line-through}
+.miss .tx small{display:block;color:var(--muted);font-size:.74rem}
+pre.dict{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#F4F6F8;border-radius:10px;padding:10px;margin:0}
+.empty{color:var(--muted);font-size:.9rem;background:#F4F6F8;border-radius:10px;padding:10px 12px}
+.pfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.fine{font-size:.76rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:700;font-size:.9rem;z-index:40}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .out{position:static;max-height:none}
+  .steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stepbtn{padding:6px}
+  .stepbtn .t{font-size:.8rem}
+  .stepbtn .lg{display:none}.stepbtn .sh{display:inline}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));gap:10px;align-items:center}
+  .mbar .mid{flex:1;font-size:.85rem;font-weight:700;color:var(--muted)}
+  .mbar .mid b{color:var(--warn)}
+  .wrap{padding-bottom:80px}
+  .out{scroll-margin-top:70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){.steps{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.grp{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.srch{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper);font-size:16px;width:100%;min-height:40px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+.box{border-radius:10px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.box h3{margin:0;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase}
+.box ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.box.ind{background:var(--ok-soft)}.box.ind h3{color:var(--ok)}
+.box.ci{background:var(--warn-soft)}.box.ci h3{color:var(--warn)}
+.box.ci li.abs{font-weight:700}
+.box.ci li.abs::after{content:' (absolute)';font-weight:400;font-size:.76rem}
+.box.tip{background:var(--accent-soft)}.box.tip h3{color:var(--accent)}
+.box.amb{background:var(--amber-soft)}.box.amb h3{color:var(--amber)}
+.chk{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.chk li{display:flex;gap:10px;align-items:flex-start;padding:7px 6px;border-radius:8px;cursor:pointer}
+.chk li:hover{background:#F4F6F8}
+.chk .bx{flex:none;width:20px;height:20px;border:1.5px solid #9AA9B8;border-radius:5px;margin-top:1px;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:700;background:#fff}
+.chk li.done .bx{background:var(--ok);border-color:var(--ok)}
+.chk li.done .tx>span{color:var(--muted);text-decoration:line-through}
+.chk .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:.75rem;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.chk li.done .num{background:var(--ok);color:#fff}
+.chk .tx{flex:1;font-size:.92rem}
+.chk .pearl{display:block;margin-top:3px;font-size:.8rem;color:#0F3A8C;background:var(--accent-soft);border-radius:6px;padding:4px 8px}
+.chk .pearl::before{content:'Pearl · ';font-weight:700}
+.ts{display:flex;flex-direction:column;gap:6px}
+.ts .r{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);font-size:.88rem}
+.ts .r b{font-size:.9rem}
+@media (max-width:620px){.ts .r{grid-template-columns:1fr;gap:3px}}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld>span{font-size:.78rem;font-weight:700;color:var(--muted)}
+.fld input{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--paper);font-size:16px;width:100%;min-height:38px}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:0}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer;font-size:.85rem;text-align:left}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.fgrid{grid-template-columns:1fr}}
+.fgrid .full{grid-column:1/-1}
+pre.dict mark{background:var(--amber-soft);color:var(--amber);border-radius:3px;padding:0 1px}
+.prog{font-size:.8rem;color:var(--muted);font-weight:700}
+.dose{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="titlerow"><a class="homebtn" href="../#clinical" aria-label="Back to Panacea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg></a><h1>Chiron</h1></div>
+      <p>Bedside procedures: setup and equipment, the steps with pearls, troubleshooting, and the procedure note.</p>
+    </div>
+    <button class="btn" id="reset" type="button">New procedure</button>
+  </header>
+  <nav class="steps" aria-label="Steps" id="steps"></nav>
+  <div class="grid">
+    <section class="pane" id="pane"></section>
+    <aside class="out" id="out" aria-label="Procedure note"></aside>
+  </div>
+</div>
+<div class="mbar" id="mbar"><span class="mid" id="mbarmid"></span><button class="btn primary" type="button" id="seeNote">Note ↓</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Procedure library. Each: id, n name, c category, s summary, ind indications, ci contraindications (! = absolute),
+   eq equipment, prep positioning and landmarks, st steps [step, pearl], pearls, pit pitfalls, ts troubleshooting [problem, fix],
+   cx complications [complication, management], after aftercare, ref sources, and note: ind0 default indication, risk, sites,
+   guid (guidance options), anes (anesthesia options; {ml} = volume field), f procedure fields, tech and post templates. */
+const LOCAL=['1% lidocaine, {ml} mL','1% lidocaine with epinephrine, {ml} mL','2% lidocaine, {ml} mL','Procedural sedation (see separate sedation note) plus 1% lidocaine, {ml} mL','None'];
+const P=[
+/* ===================== Airway ===================== */
+{id:'ett',n:'Endotracheal intubation',c:'Airway',s:'RSI with video or direct laryngoscopy, bougie, confirmation and the post-intubation checklist.',
+ ind:['Failure to oxygenate or ventilate','Failure to protect the airway (GCS, secretions, vomiting)','Anticipated clinical course (burns, angioedema, combative trauma needing CT, transfer)'],
+ ci:['Anticipated difficult airway in a spontaneously breathing patient: consider awake intubation or a double setup instead of RSI','Succinylcholine: hyperkalemia, >72 h after burns, crush or denervation, neuromuscular disease, malignant hyperthermia history'],
+ eq:['Suction ×2 (Yankauer, plus large-bore if vomit or blood)','O2: NC at 15 L/min for apneic oxygenation, plus NRB, BVM with PEEP valve, or NIV / HFNC','Video laryngoscope and direct laryngoscope; Mac 3–4 and Miller 2–3 blades','ETT 7.0–8.0 with stylet (hockey stick for VL), plus one size smaller; 10 mL syringe','Bougie','Supraglottic airway (i-gel or LMA) and cricothyrotomy kit opened nearby','Waveform capnography','Induction agent, paralytic, push-dose pressor, post-intubation analgesia and sedation','Ventilator set up; OG tube; tube holder'],
+ prep:['Resuscitate before you intubate: treat hypotension (fluids, blood, pressor running) and hypoxemia, and plan for severe acidosis (match minute ventilation)','Position: ear to sternal notch, face parallel to ceiling; ramp if obese; HOB 20–30°','Preoxygenate ≥3 min: NRB plus NC at flush rate, or NIV / HFNC if hypoxemic','Verbalize Plan A, B, C, D and assign roles; check cuff and suction'],
+ st:[['Preoxygenate; NC at 15 L/min left on through apnea','NIV preoxygenation reduced peri-intubation hypoxemia compared with face mask (PREOXI 2024).'],['Push induction, then the paralytic, as fast boluses','Typical: etomidate 0.3 mg/kg or ketamine 1–2 mg/kg (0.5–1 mg/kg in shock); rocuronium 1.2–1.6 mg/kg or succinylcholine 1.5 mg/kg.'],['Wait 45–60 s for full relaxation','Starting early with incomplete paralysis worsens the view and causes vomiting.'],['Insert the blade, suction, find the epiglottis, lift for the cords','VL: bring the blade down the midline, don’t go too deep; a view that is too close makes tube delivery hard.'],['Pass the ETT through the cords, or a bougie first and railroad the tube','Rotate the tube 90° counterclockwise if it catches on the arytenoids while railroading.'],['Inflate the cuff; ventilate','Cuff pressure 20–30 cm H2O.'],['Confirm with waveform ETCO2 over ≥5 breaths; breath sounds; SpO2','Waveform capnography is the standard; color change alone is not enough.'],['Secure at depth','Rough depth at the teeth: 21 cm women, 23 cm men (or 3× tube size).'],['Post-intubation: CXR, OG tube, ventilator settings, analgesia-first sedation started immediately','Rocuronium lasts 45–70 min: start sedation before the patient can be awake and paralyzed.']],
+ pearls:['First-pass success is what matters: use the device and adjuncts you are best with.','A bougie raised first-pass success in ED patients with difficult-airway features (Driver 2018).','Hypotension, hypoxemia and acidosis (the "HOp killers") predict peri-intubation arrest: fix them first.','Desaturation below 93% during an attempt: stop, reoxygenate with BVM, then try again.','After two failed attempts, place a supraglottic airway; if you can’t oxygenate, go to cricothyrotomy.'],
+ pit:['Inadequate preoxygenation, or removing the NC during the attempt','Unrecognized esophageal intubation: trust ETCO2, not tube fogging','Right mainstem intubation from a tube too deep','No sedation running when the paralytic outlasts induction (awareness)','Peri-intubation arrest in shock from induction without a pressor ready'],
+ ts:[['Can’t see the cords','External laryngeal manipulation (BURP), lift the head, switch blade or device, suction, use a bougie.'],['Epiglottis only (grade 3)','Bougie under the epiglottis; feel the tracheal clicks or hold-up, then railroad.'],['SpO2 falls below 93% during the attempt','Abort, two-person BVM with PEEP and airway adjuncts or a supraglottic airway, then reattempt.'],['Desaturation after intubation (DOPE)','Displacement (check ETCO2, depth), Obstruction (suction, bite block), Pneumothorax (ultrasound, decompress), Equipment (disconnect and bag on 100%). Also consider breath stacking.'],['Hypotension after intubation','Fluids, push-dose pressor or infusion, lower PEEP or rate, check for auto-PEEP and tension pneumothorax.'],['Can’t intubate, can’t oxygenate','Declare it, go straight to cricothyrotomy.']],
+ cx:[['Esophageal intubation','Remove and reoxygenate; reintubate with ETCO2 confirmation.'],['Mainstem intubation','Pull back to depth; recheck breath sounds and CXR.'],['Aspiration','Suction; supportive care; antibiotics only if pneumonia develops.'],['Hypotension or arrest','Pressors; ACLS.'],['Dental or airway trauma','Document; retrieve any tooth (CXR if missing).']],
+ after:['CXR for tube position (tip 3–5 cm above the carina)','Ventilator: 6–8 mL/kg ideal body weight, PEEP 5+, FiO2 to SpO2 92–96%','Analgesia-first sedation; ABG in 30 min'],
+ ref:'Walls Manual of Emergency Airway Management; PREOXI (NEJM 2024); Driver et al. JAMA 2018 (bougie)',
+ note:{ind0:'Acute hypoxemic respiratory failure ***',risk:'failed intubation, aspiration, dental injury, hypotension, hypoxia and cardiac arrest',anes:['Rapid sequence induction (see medications below)'],
+  f:[{k:'pre',l:'Preoxygenation',o:['nonrebreather plus nasal cannula','BVM with PEEP','noninvasive ventilation','high-flow nasal cannula']},
+   {k:'meds',l:'Medications',ph:'etomidate 20 mg, rocuronium 100 mg'},
+   {k:'dev',l:'Device',o:['video laryngoscope','direct laryngoscope (Mac)','direct laryngoscope (Miller)']},
+   {k:'view',l:'View',o:['grade 1','grade 2a','grade 2b','grade 3']},
+   {k:'adj',l:'Adjunct',o:[['None','no adjunct'],['Bougie','a bougie'],['Stylet','a stylet']]},
+   {k:'size',l:'ETT size',ph:'7.5'},{k:'depth',l:'Depth at teeth (cm)',ph:'23'}],
+  tech:'Preoxygenated with {pre} with apneic oxygenation. Rapid sequence intubation with {meds}. Laryngoscopy with a {dev} gave a Cormack-Lehane {view} view, and a {size} cuffed endotracheal tube was passed through the vocal cords using {adj}. Cuff inflated. Placement confirmed by waveform capnography, bilateral breath sounds and chest rise, and improving SpO2. Tube secured at {depth} cm at the teeth.',
+  post:'CXR ordered for tube position; post-intubation analgesia and sedation started; ventilator settings ordered.'}},
+
+{id:'cric',n:'Cricothyrotomy',c:'Airway',s:'Scalpel–finger–bougie surgical airway for can’t intubate, can’t oxygenate.',
+ ind:['Can’t intubate, can’t oxygenate (CICO) after failed attempts and a failed supraglottic airway','Massive facial or upper-airway trauma or obstruction where oral intubation is not possible'],
+ ci:['!Age under about 10–12 years: needle cricothyrotomy instead (small, funnel-shaped larynx)','Laryngeal fracture or tracheal transection (relative)'],
+ eq:['Scalpel with #10 blade','Bougie','6.0 cuffed ETT (or a cricothyrotomy kit)','Tracheal hook (optional)','BVM with O2 and waveform ETCO2','Suction; gauze; chlorhexidine if time'],
+ prep:['Supine; extend the neck unless C-spine concern','Laryngeal handshake: thumb and middle finger stabilize the thyroid cartilage, index finger finds the cricothyroid membrane','In an anticipated difficult airway, mark the membrane with ultrasound before induction'],
+ st:[['Stabilize the larynx with your non-dominant hand and keep it there','Losing the anatomy is the commonest reason for failure.'],['Skin incision: vertical midline 4–6 cm if the membrane can’t be felt; a horizontal stab if it can','A vertical incision lets you extend up or down to find the membrane.'],['Blunt dissect with a finger and palpate the membrane','Expect bleeding; work by feel.'],['Horizontal stab through the cricothyroid membrane; rotate the blade 90° (sharp edge caudad)','Keep the blade in the hole to hold it open.'],['Slide the bougie along the blade into the trachea','Feel the tracheal rings or hold-up at the carina.'],['Railroad a 6.0 cuffed ETT over the bougie until the cuff is just inside','Don’t push too deep: mainstem intubation is easy here.'],['Inflate the cuff, ventilate, confirm with waveform ETCO2','Bleeding usually slows once the tube is in.'],['Secure the tube','Then CXR, and surgical follow-up for formal tracheostomy.']],
+ pearls:['The biggest error is delay: once oxygenation fails, decide and cut.','Scalpel–finger–bougie needs the fewest tools and is the recommended technique (DAS 2015).','Keep your non-dominant hand on the larynx from start to finish.'],
+ pit:['Incision too high (thyrohyoid membrane) or too low (trachea, thyroid isthmus)','False passage anterior to the trachea','Tube advanced too far into a mainstem bronchus'],
+ ts:[['Bleeding hides the field','Keep a finger in the tract and proceed by feel; place the tube, then control bleeding.'],['Can’t find the membrane','Extend the vertical incision; retract tissue and palpate for the cricoid ring.'],['Bougie won’t pass','Make sure the blade is rotated and the hole is through the membrane; lift the thyroid cartilage with a hook.'],['No ETCO2, or subcutaneous emphysema','False passage: remove the tube, refind the tract with your finger and replace.']],
+ cx:[['Bleeding','Pressure once the airway is secured; surgery.'],['False passage','Replace via the finger-confirmed tract.'],['Laryngeal injury, later subglottic stenosis','ENT follow-up; convert to tracheostomy.']],
+ after:['CXR','ENT or trauma surgery for formal tracheostomy','Document the failed airway attempts that led to the procedure'],
+ ref:'Difficult Airway Society 2015 guidelines; Walls Manual of Emergency Airway Management',
+ note:{ind0:'Can’t intubate, can’t oxygenate after *** failed intubation attempts',risk:'bleeding, false passage, laryngeal injury and failure',anes:['None (emergent)','1% lidocaine with epinephrine, {ml} mL'],
+  f:[{k:'tq',l:'Technique',o:[['Scalpel–finger–bougie','scalpel–finger–bougie technique: vertical skin incision, blunt finger dissection to the cricothyroid membrane, horizontal incision through the membrane, and a bougie passed into the trachea'],['Open with tracheal hook','open technique with a tracheal hook to elevate the thyroid cartilage'],['Seldinger kit','Seldinger technique with a commercial cricothyrotomy kit']]},{k:'size',l:'Tube',ph:'6.0 cuffed ETT'}],
+  tech:'Larynx stabilized and the cricothyroid membrane identified by palpation. Surgical airway performed using the {tq}. A {size} was placed into the trachea and the cuff inflated. Placement confirmed with waveform capnography and bilateral breath sounds. Tube secured.',
+  post:'CXR ordered; surgery consulted for formal tracheostomy.'}},
+
+/* ===================== Vascular ===================== */
+{id:'cvc',n:'Central venous catheter',c:'Vascular access',s:'Ultrasound-guided IJ, subclavian or femoral line, with confirmation before dilating.',
+ ind:['Vasopressors or irritant infusions (concentrated KCl, TPN, some chemotherapy)','No adequate peripheral access','Hemodialysis or plasmapheresis access','Transvenous pacing; CVP or ScvO2 monitoring'],
+ ci:['Infection, burn or distorted anatomy at the site','Known thrombosis of the target vein','Coagulopathy: choose a compressible site (IJ or femoral with ultrasound) over subclavian','For subclavian or IJ with a pneumothorax already present, go on the same side'],
+ eq:['Central line kit: triple-lumen 7 Fr; 15–16 cm right IJ, 20 cm left IJ or subclavian, 20–24 cm femoral','Ultrasound with linear probe, sterile sheath and sterile gel','Full barrier: cap, mask, sterile gown and gloves, full-body drape','Chlorhexidine prep','1% lidocaine with 25G and 22G needles','Saline flushes ×3 and needleless caps','Suture (or sutureless securement), chlorhexidine sponge, transparent dressing','Cardiac monitor'],
+ prep:['IJ: 10–15° Trendelenburg, head turned slightly away (≤30°); vein is lateral, larger and compressible','Femoral: leg slightly abducted and externally rotated; vein medial to the artery, below the inguinal ligament','Subclavian: arms at sides, Trendelenburg; infraclavicular at the junction of the middle and lateral thirds of the clavicle, or ultrasound-guided axillary approach','Scan before prepping: patent, compressible, no thrombus; plan the needle path','Hand hygiene and the central-line checklist with an observer'],
+ st:[['Flush all ports; uncap the distal (brown) port for the wire','Get everything open and in reach before the needle goes in.'],['Anesthetize the skin and track',''],['Insert the needle at about 45° with gentle negative pressure, tracking the tip under ultrasound','Out-of-plane (short axis) is easier; in-plane (long axis) shows the whole needle.'],['Dark, non-pulsatile flash: stabilize the needle and drop the syringe',''],['Pass the J-wire; never let go of it','Watch the monitor: ectopy means the wire is in the heart, so withdraw a few cm.'],['Confirm the wire is in the vein (long-axis ultrasound, or manometry) before dilating','Dilating an artery is the most dangerous error, and this step prevents it.'],['Nick the skin along the wire, dilate only the subcutaneous tissue and vein wall','No need to push the dilator to its hub.'],['Thread the catheter over the wire (wire out the distal port first) to depth','Right IJ 15–16 cm, left IJ 17–18 cm, subclavian R 15–17 / L 18–20 cm.'],['Remove the wire and confirm it is intact and in your hand',''],['Aspirate and flush every port, then secure and dress',''],['CXR for IJ or subclavian: tip at the cavoatrial junction, no pneumothorax','Don’t delay pressors in an emergency for the CXR.']],
+ pearls:['Ultrasound guidance lowers failure and complications at every site.','Right IJ is the straightest path to the SVC.','Femoral avoids pneumothorax and is quick during CPR or with coagulopathy.','Valsalva or Trendelenburg distends the IJ.','Keep a hand on the wire at all times.'],
+ pit:['Dilating before confirming venous placement','Going through the back wall of the vein (a bigger risk with a small, collapsed vein)','Head turned too far for an IJ, overlapping the carotid','Dilator angled differently from the needle path','Losing the guidewire into the patient'],
+ ts:[['Flash, but the wire won’t pass','Flatten the needle, confirm you can still aspirate, rotate the bevel; never force it. Remove and restart if lost.'],['Wire stops at 15–20 cm from the IJ','Likely heading into the subclavian or contralateral vein: withdraw a little, rotate the J and readvance.'],['Pulsatile or bright red blood, or the wire is in the artery on ultrasound','Stop. Remove the needle and hold pressure 10–15 min. Do not dilate.'],['Ectopy while passing the wire','Withdraw the wire several cm.'],['A port won’t aspirate','Catheter kinked or against the wall: withdraw 1–2 cm and flush; check position on CXR.'],['Wire lost in the vessel','Don’t try to fish it out: CXR or fluoroscopy and IR retrieval.']],
+ cx:[['Arterial cannulation with the catheter','Leave it in place, don’t pull; vascular surgery or IR.'],['Pneumothorax','CXR; chest tube if large or symptomatic.'],['Air embolism','Left lateral decubitus with Trendelenburg, 100% O2; prevent by occluding the hub and using Trendelenburg for insertion and removal.'],['Arrhythmia','Withdraw wire or catheter.'],['Bleeding or hematoma','Pressure.'],['Line infection or thrombosis','Remove when no longer needed; review daily.']],
+ after:['CXR confirmation for IJ or subclavian lines','Daily review of whether the line is still needed','Removal: supine or Trendelenburg, exhale or Valsalva, occlusive dressing for 24 h'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; SHEA/IDSA CLABSI prevention 2022',
+ note:{ind0:'Need for vasopressor infusion and central access',risk:'bleeding, infection, arterial puncture, pneumothorax, arrhythmia, thrombosis and air embolism',sites:['Right internal jugular','Left internal jugular','Right subclavian','Left subclavian','Right femoral','Left femoral'],guid:['Real-time ultrasound','Landmarks'],anes:LOCAL,
+  f:[{k:'cath',l:'Catheter',o:['triple-lumen central venous catheter','introducer sheath (Cordis)','temporary dialysis catheter']},{k:'size',l:'Size (Fr)',ph:'7'},{k:'len',l:'Length (cm)',ph:'16'},{k:'sec',l:'Secured at (cm)',ph:'16'},
+   {k:'conf',l:'Venous confirmation',o:['ultrasound visualization of the wire in the vein','manometry','a venous blood gas']},{k:'cxr',l:'CXR',o:['tip at the cavoatrial junction, no pneumothorax','pending','not indicated (femoral)']}],
+  tech:'Full barrier precautions used (hand hygiene, cap, mask, sterile gown and gloves, full-body drape); site prepped with chlorhexidine. {guid} used to identify a patent, compressible vein. The vein was accessed with an introducer needle under real-time guidance with return of dark, non-pulsatile blood. The guidewire passed easily without ectopy, and venous placement was confirmed by {conf} before dilation. Tract dilated and a {size} Fr, {len} cm {cath} placed over the wire using Seldinger technique. Guidewire removed intact. All ports aspirated and flushed. Secured at {sec} cm with suture, chlorhexidine sponge and sterile occlusive dressing.',
+  post:'CXR: {cxr}.'}},
+
+{id:'aline',n:'Arterial line',c:'Vascular access',s:'Radial or femoral arterial catheter with transducer setup and waveform troubleshooting.',
+ ind:['Continuous BP monitoring: vasopressors, hypertensive emergency titration, unstable patients','Frequent ABGs'],
+ ci:['Infection at the site','Arm with an AV fistula or graft','Inadequate collateral flow, severe peripheral vascular disease or Raynaud’s (choose another site)','Coagulopathy (relative: radial is compressible)'],
+ eq:['Arterial catheter with integrated wire (20G 4.5 cm radial; 18–20G 12–16 cm femoral)','Transducer set with saline bag in a pressure bag at 300 mmHg','Arm board, towel roll and tape','Ultrasound with linear probe and sterile cover','Chlorhexidine, sterile gloves, cap, mask, drape','1% lidocaine (small volume)','Suture or securement device; transparent dressing'],
+ prep:['Radial: wrist dorsiflexed 30–45° over a roll and taped; artery 1–2 cm proximal to the wrist crease','Femoral: below the inguinal ligament, artery lateral to the vein','Prime the tubing, level the transducer at the phlebostatic axis (4th ICS, mid-axillary line) and zero it'],
+ st:[['Prime, level and zero the transducer',''],['Prep; raise a small lidocaine wheal','A small volume prevents spasm without hiding the pulse.'],['Insert at 30–45° toward the pulse or under ultrasound, bevel up','Ultrasound guidance raises first-pass success.'],['At the flash, lower the angle slightly and advance the integrated wire','Transfixion is acceptable: go through the back wall, withdraw slowly until flow returns, then pass the wire.'],['Advance the catheter over the wire to the hub; remove the needle and wire',''],['Press on the artery proximally while connecting the tubing',''],['Confirm an arterial waveform; fast-flush test',''],['Secure and dress; check distal perfusion','']],
+ pearls:['Allen’s test does not predict ischemia; check the hand clinically or with pulse oximetry and ultrasound.','In high-dose pressor shock, radial pressures can underestimate central pressure: femoral is more accurate.','MAP is the most reliable number on a damped or ringing waveform.'],
+ pit:['Over-dorsiflexing the wrist, which flattens the artery','Large lidocaine volumes hiding the pulse','Forgetting to level and zero','Misreading a damped or underdamped waveform as a real BP change'],
+ ts:[['Flash, then flow stops','You’ve passed through the vessel or it moved: withdraw slowly until flow returns, then pass the wire.'],['Wire won’t advance','Lower the angle, confirm flash is still present, rotate slightly; never force it.'],['Damped waveform','Air bubbles, kink, clot, catheter against the wall or a loose connection: flush, straighten the wrist, check the bag is at 300 mmHg.'],['Ringing (underdamped)','Excess or compliant tubing: shorten it; trust the MAP.'],['Doesn’t match the cuff','Re-level and re-zero; compare MAPs, not systolics.'],['Hematoma','Hold pressure 5 min; try the other side or a more proximal site.']],
+ cx:[['Hand or digit ischemia','Remove the catheter; vascular surgery.'],['Bleeding or hematoma','Pressure; luer-lock all connections to prevent disconnection bleeding.'],['Infection','Remove.'],['Pseudoaneurysm (femoral)','Ultrasound; vascular surgery.']],
+ after:['Check hand perfusion each shift','Date the line; remove when no longer needed'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine',
+ note:{ind0:'Continuous hemodynamic monitoring on vasopressors',risk:'bleeding, hematoma, infection, ischemia, thrombosis and nerve injury',sites:['Right radial','Left radial','Right femoral','Left femoral'],guid:['Real-time ultrasound','Palpation'],anes:LOCAL,
+  f:[{k:'cath',l:'Catheter',o:['20G radial arterial catheter','18G femoral arterial catheter','20G femoral arterial catheter']}],
+  tech:'Site prepped with chlorhexidine; sterile gloves, cap, mask and drape used. {guid} used to identify the artery. A {cath} was inserted with brisk pulsatile return, the guidewire passed without resistance, and the catheter advanced over the wire. Connected to a leveled and zeroed transducer with a good arterial waveform and a normal fast-flush test. Distal perfusion intact. Secured with suture and sterile dressing.',post:'Arterial waveform and distal perfusion confirmed.'}},
+
+{id:'usiv',n:'Ultrasound-guided peripheral IV',c:'Vascular access',s:'Deep arm veins under ultrasound with needle-tip tracking and long catheters.',
+ ind:['Difficult access after failed attempts or a known difficult-access history','Avoiding a central line when peripheral access will do'],
+ ci:['Infection at the site','Arm with an AV fistula or graft','Arm with lymph node dissection or lymphedema (relative)','Thrombosed target vein'],
+ eq:['Linear probe with a sterile or dedicated cover','Sterile gel','Chlorhexidine; tourniquet','Long catheter (≥4.8 cm, or 6 cm extended-dwell), 18–20G','Primed extension set and saline flush','Transparent dressing'],
+ prep:['Targets: basilic, cephalic and brachial veins','Ideal vein: 0.3–1.5 cm deep, ≥4 mm wide, compressible, straight, away from the brachial artery','At least two-thirds of the catheter should end up in the vein: deeper veins need longer catheters','Tourniquet high on the arm'],
+ st:[['Scan and choose the vein: compressible, non-pulsatile, straight','Use color to check for the artery.'],['Prep; sterile gel and probe cover',''],['Enter the skin at a distance from the probe roughly equal to the vein’s depth',''],['Track the needle tip: slide the probe ahead, find the tip, then advance','Losing the tip (mistaking the shaft for it) is how the back wall gets punctured.'],['After the flash, advance 2–3 mm more in line so the catheter tip is in the lumen, then thread','Confirm in long axis if you can.'],['Release the tourniquet and flush under ultrasound','Turbulence in the vein confirms placement.'],['Secure','']],
+ pearls:['Follow the tip, not the shaft.','Ultrasound IVs fail sooner than landmark IVs: use long catheters and secure well.','The basilic is often biggest but runs near the brachial artery and median nerve.'],
+ pit:['Back-wall puncture from losing the tip','Short catheters in deep veins (dislodge and infiltrate)','Hitting the brachial artery'],
+ ts:[['Flash, but the catheter won’t thread','Advance the needle a little more so the catheter tip is inside; flatten and try floating it in with a flush.'],['Infiltration on flush','Remove; go proximal or to another vein.'],['Vein rolls','Stabilize with traction; a slightly steeper initial puncture.'],['Bright, pulsatile flash','Arterial: remove and hold pressure.']],
+ cx:[['Infiltration or extravasation','Stop the infusion; for vasopressor extravasation, phentolamine.'],['Arterial puncture','Pressure.'],['Nerve injury','Stop if the patient has shooting paresthesias.'],['Thrombophlebitis or infection','Remove.']],
+ after:['Check the site regularly; remove when no longer needed'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; ACEP ultrasound guidelines',
+ note:{ind0:'Difficult IV access after failed landmark attempts',risk:'infiltration, arterial puncture, nerve injury, infection and failure',sites:['Right upper arm basilic vein','Left upper arm basilic vein','Right cephalic vein','Left cephalic vein','Right brachial vein','Left brachial vein','Right forearm','Left forearm'],anes:['None','1% lidocaine, {ml} mL'],
+  f:[{k:'g',l:'Gauge',o:['20G','18G','22G']},{k:'len',l:'Catheter length',ph:'6 cm'},{k:'depth',l:'Vein depth (cm)',ph:'0.8'}],
+  tech:'Ultrasound used to identify a patent, compressible, non-pulsatile vein {depth} cm deep. Site prepped with chlorhexidine; sterile gel and probe cover used. Under real-time ultrasound guidance a {g} {len} catheter was placed with flash return and threaded without resistance. Flushes easily without infiltration, with intraluminal flush seen on ultrasound. Secured with sterile dressing.',post:''}},
+
+{id:'io',n:'Intraosseous access',c:'Vascular access',s:'Powered IO at the tibia or humerus: needle choice, landmarks, flush and awake-patient lidocaine.',
+ ind:['Emergent access when IV access fails or would be delayed (arrest, shock, status epilepticus)','Any age'],
+ ci:['!Fracture of the target bone','!IO in the same bone within 24–48 h','Infection or burn at the site','Prosthesis or hardware at the site','Osteogenesis imperfecta or osteopetrosis (relative)'],
+ eq:['Powered driver (EZ-IO)','Needles: pink 15 mm (3–39 kg), blue 25 mm (≥3 kg, typical adult), yellow 45 mm (humerus or deep tissue)','Stabilizer dressing','Primed extension set; 10 mL saline flush','2% preservative-free lidocaine (awake patients)','Pressure bag'],
+ prep:['Proximal tibia, adult: about 3 cm (two fingerbreadths) below the patella and 2 cm (one fingerbreadth) medial to the tibial tuberosity, on the flat surface','Proximal tibia, child: 1–2 cm below and just medial to the tibial tuberosity','Proximal humerus: hand on the umbilicus (adducted, internally rotated); greater tubercle, about 1 cm above the surgical neck','Distal tibia: about 2 cm proximal to the medial malleolus'],
+ st:[['Find the landmark and prep',''],['Push the needle through the skin to bone, then check at least one black line (5 mm) shows above the skin','No line showing: the needle is too short; use a longer one.'],['Drill with gentle steady pressure until the loss of resistance, then stop','Don’t push hard; let the driver work.'],['Remove the stylet; attach the primed extension','The needle should stand on its own.'],['Awake patient: 2% preservative-free lidocaine 40 mg IO slowly over 2 min, wait 60 s','Then flush, and give another 20 mg over 1 min. Children: 0.5 mg/kg.'],['Flush 10 mL rapidly (adult)','"No flush, no flow."'],['Confirm: stable needle, flushes easily, no swelling',''],['Infuse under a pressure bag; secure with the stabilizer and note the time','']],
+ pearls:['Every resuscitation drug and blood product can go IO.','Humeral flow rates are higher and closer to central than tibial.','Remove within 24 h.','IO blood works for type and crossmatch, chemistry and VBG; tell the lab.'],
+ pit:['Drilling before checking the black line','Wrong humeral landmark from poor arm positioning','Missing extravasation (compartment syndrome)','Placing in a fractured bone'],
+ ts:[['No flow','Flush harder with 10 mL; check the needle is stable; if still nothing, remove and use another bone.'],['Swelling around the site','Extravasation: stop, remove and use a different bone.'],['Needle wobbles','Not seated in the bone: replace at another site.'],['Pain with infusion','Lidocaine protocol above.']],
+ cx:[['Extravasation and compartment syndrome','Remove; monitor the compartment.'],['Osteomyelitis (rare)','Remove within 24 h.'],['Fracture or growth plate injury (rare)','Correct landmarks.']],
+ after:['Replace with IV or central access as soon as possible; remove within 24 h'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; Teleflex EZ-IO guidance',
+ note:{ind0:'Emergent vascular access; IV access unsuccessful',risk:'extravasation, infection, fracture and compartment syndrome',sites:['Right proximal tibia','Left proximal tibia','Right proximal humerus','Left proximal humerus','Right distal tibia','Left distal tibia'],anes:['None (unresponsive)','2% preservative-free lidocaine IO, {ml} mg'],
+  f:[{k:'ndl',l:'Needle',o:['25 mm (blue)','15 mm (pink)','45 mm (yellow)']}],
+  tech:'Landmarks identified and site prepped with chlorhexidine. A {ndl} intraosseous needle was placed with the powered driver with a loss of resistance. Stylet removed; needle stable. Flushed with 10 mL normal saline without resistance or extravasation. Secured with stabilizer; time of placement noted.',post:'Compartment soft; plan to replace with IV access within 24 h.'}},
+
+/* ===================== Chest and cardiac ===================== */
+{id:'needle',n:'Needle decompression / finger thoracostomy',c:'Chest',s:'Immediate decompression of tension pneumothorax, then a chest tube.',
+ ind:['Suspected tension pneumothorax: hypotension, hypoxia, absent breath sounds, rising airway pressures; don’t wait for imaging','Traumatic arrest (bilateral)'],
+ ci:['None in a suspected tension pneumothorax'],
+ eq:['14G or 10G angiocatheter, at least 8 cm (3.25 in)','Scalpel and curved Kelly (finger thoracostomy)','Chlorhexidine','Chest tube setup to follow'],
+ prep:['Adults: 4th or 5th ICS, anterior to mid-axillary line (preferred, ATLS 10th ed.); 2nd ICS midclavicular line is an alternative','Children: 2nd ICS midclavicular line','Supine, arm abducted'],
+ st:[['Quick prep',''],['Insert the needle over the top of the rib, perpendicular to the chest wall','Stay lateral to the midclavicular line at the 2nd ICS to avoid the heart and internal mammary.'],['Listen for a rush of air; watch BP and SpO2',''],['Withdraw the needle, leave the catheter, secure it','Catheters kink and clot: plan the next step now.'],['Finger thoracostomy: 3–4 cm incision at the 4th–5th ICS, blunt dissect over the rib, puncture the pleura, finger sweep','Leave it open in a ventilated patient; positive pressure keeps the lung up.'],['Place a chest tube','']],
+ pearls:['Needles fail often (too short, kinked, displaced), especially in larger patients.','In ventilated or arrested patients, finger thoracostomy is faster and more reliable.','No improvement: think tamponade, hemorrhage or the other side.'],
+ pit:['Needle too short to reach the pleura','Medial to the midclavicular line (heart, internal mammary)','Delaying decompression for a CXR'],
+ ts:[['No rush of air, still suspicious','Catheter short or kinked: second needle at the other site, or finger thoracostomy.'],['Improves, then deteriorates','Catheter kinked or clotted: finger thoracostomy and chest tube.'],['No improvement after decompression','Other causes: tamponade, hemorrhage, contralateral pneumothorax.']],
+ cx:[['Lung laceration','Chest tube.'],['Vascular injury (internal mammary, intercostal)','Pressure; surgery.'],['Iatrogenic pneumothorax if none was present','Chest tube.']],
+ after:['Chest tube in all cases','CXR'],
+ ref:'ATLS 10th edition',
+ note:{ind0:'Suspected tension pneumothorax with ***',risk:'lung injury, bleeding and creating a pneumothorax',sites:['Right','Left','Bilateral'],anes:['None (emergent)','1% lidocaine, {ml} mL'],
+  f:[{k:'tq',l:'Technique',o:['needle decompression with a 14G 8 cm angiocatheter','needle decompression with a 10G angiocatheter','finger thoracostomy']},{k:'loc',l:'Location',o:['4th–5th ICS, anterior axillary line','2nd ICS, midclavicular line']},{k:'resp',l:'Response',o:['a rush of air with improved BP and SpO2','no rush of air','improved oxygenation']}],
+  tech:'Emergent decompression by {tq} at the {loc}, entering over the superior rib border, with {resp}.',post:'Chest tube to follow.'}},
+
+{id:'ct',n:'Tube thoracostomy',c:'Chest',s:'Chest tube in the triangle of safety: open or Seldinger, sizing, drainage system and air leaks.',
+ ind:['Pneumothorax: large, symptomatic, ventilated, or after needle decompression','Hemothorax','Empyema or complicated parapneumonic effusion','Recurrent or malignant effusion'],
+ ci:['None absolute in an emergency','Relative: coagulopathy, prior pleurodesis or adhesions, a patient going to thoracotomy'],
+ eq:['Scalpel #10, curved Kelly clamps ×2, curved Mayo scissors, needle driver','Chest tube: 14 Fr pigtail for pneumothorax and simple effusions; 24–28 Fr for unstable hemothorax','Drainage system (water seal filled) and wall suction','1% lidocaine with epinephrine, 20 mL','0 or 1-0 silk suture','Chlorhexidine, sterile gown and gloves, drape','Petrolatum gauze and occlusive dressing','Analgesia or sedation'],
+ prep:['Supine, ipsilateral arm above the head','Triangle of safety: lateral edge of pectoralis major, anterior edge of latissimus dorsi, 5th ICS (nipple line or inframammary fold), apex below the axilla','Usually 4th–5th ICS, anterior to mid-axillary line'],
+ st:[['Prep widely and drape',''],['Generous local: skin, tract, rib periosteum and pleura','Aspirating air or fluid confirms you are in.'],['Open: 3–4 cm incision parallel to the rib, one interspace below the entry','Tunneling helps seal the tract.'],['Blunt dissect with the Kelly over the top of the rib','The neurovascular bundle runs under each rib.'],['Push the closed Kelly through the pleura with control, then spread',''],['Finger sweep: confirm pleural space, free lung, no adhesions or organs',''],['Guide the tube in with the Kelly: apical and anterior for air, posterior and basal for fluid','All side holes, including the sentinel hole, must be inside the chest.'],['Connect to drainage; look for tidaling, fogging or bubbling',''],['Suture and secure; occlusive dressing',''],['CXR','']],
+ pearls:['Stay at or above the 5th ICS: the diaphragm rises to it on expiration.','Seldinger pigtails (14 Fr) work for pneumothorax, and for hemothorax in stable patients (EAST 2021).','Massive hemothorax: >1,500 mL immediately or >200 mL/h for 2–4 h → thoracotomy.','Consider autotransfusion for traumatic hemothorax.'],
+ pit:['Too low (abdominal placement) or too anterior','Tube in the subcutaneous tissue or a fissure','Sentinel hole outside the chest','Clamping a tube for transport (risk of tension)'],
+ ts:[['No tidaling or fogging','Kinked, clotted, outside the pleura, or the lung has re-expanded: check CXR; milk or flush small-bore tubes.'],['Persistent large air leak','Check every connection and the insertion site (hole outside the chest); consider bronchopleural fistula and thoracic surgery.'],['Subcutaneous emphysema','Sentinel hole outside the chest or a leak: reposition or replace.'],['Lung not re-expanded','Suction at −20 cm H2O; second tube; CT.'],['Tube in a fissure or subcutaneous','Replace with a new sterile tube; never push a contaminated tube further in.'],['Re-expansion pulmonary edema','Slow or stop drainage; supportive care.']],
+ cx:[['Malposition (lung, fissure, subcutaneous, abdomen)','CXR or CT; replace.'],['Organ injury (lung, liver, spleen, heart)','Surgery.'],['Intercostal artery bleeding','Pressure; surgery.'],['Infection or empyema','Antibiotics; replace.'],['Re-expansion edema','Supportive.']],
+ after:['CXR','Record output hourly at first for hemothorax','Daily CXR and air-leak check'],
+ ref:'ATLS 10th edition; EAST 2021 hemothorax guideline; BTS 2023 pleural guideline',
+ note:{ind0:'*** (pneumothorax / hemothorax / effusion)',risk:'bleeding, infection, organ injury, malposition and pain',sites:['Right','Left'],anes:LOCAL,
+  f:[{k:'ics',l:'Interspace',o:['5th ICS','4th ICS']},{k:'line',l:'Line',o:['mid-axillary line','anterior axillary line']},
+   {k:'tq',l:'Technique',o:[['Open','A 3 cm incision was made, blunt dissection carried over the superior border of the rib, the pleura entered and a finger sweep confirmed a free pleural space without adhesions'],['Seldinger (pigtail)','Using Seldinger technique, the needle entered the pleural space over the superior border of the rib with aspiration of air or fluid, a guidewire was passed and the tract dilated']]},
+   {k:'size',l:'Size (Fr)',ph:'28'},{k:'dir',l:'Directed',o:['posteriorly and basally','apically and anteriorly']},{k:'ret',l:'Return',ph:'rush of air / 600 mL of dark blood'},{k:'suct',l:'Drainage',o:['−20 cm H2O suction','water seal']}],
+  tech:'Patient positioned with the ipsilateral arm above the head. Site in the triangle of safety at the {ics}, {line} identified. Prepped with chlorhexidine and draped sterilely; local anesthesia infiltrated to the pleura. {tq}. A {size} Fr chest tube was placed and directed {dir} with all holes intrathoracic, with {ret}. Connected to a drainage system on {suct}; tidaling present. Secured with suture and occlusive dressing.',post:'CXR: ***.'}},
+
+{id:'thora',n:'Thoracentesis',c:'Chest',s:'Ultrasound-marked diagnostic or therapeutic pleural tap: studies to send and when to stop.',
+ ind:['New effusion without a clear cause (skip if it is clearly heart failure with bilateral effusions)','Suspected parapneumonic effusion or empyema','Symptomatic large effusion'],
+ ci:['Infection at the site','Very small effusion (<1 cm on ultrasound)','Uncooperative patient','Coagulopathy and positive-pressure ventilation are relative, not absolute'],
+ eq:['Thoracentesis kit (8 Fr catheter over an 18G needle with valve or stopcock)','1% lidocaine, 10 mL','Chlorhexidine, sterile gloves, drape','Drainage bag or vacuum bottles','Tubes, blood gas syringe (pH), blood culture bottles','Ultrasound','Dressing'],
+ prep:['Seated, leaning forward on a bedside table; ventilated patients supine with HOB up, mid-axillary approach','Posterior, about 5–10 cm lateral to the spine (mid-scapular to posterior axillary line), one to two interspaces below the top of the fluid','Not below the 8th–9th rib','Mark with ultrasound in the exact position you’ll use; check the diaphragm through the breathing cycle'],
+ st:[['Mark with ultrasound',''],['Prep and drape; anesthetize skin, rib periosteum, then walk over the top of the rib into the pleura','Aspirating fluid with the anesthetic needle confirms depth.'],['Insert the catheter-needle over the superior rib border with negative pressure',''],['At fluid return, advance the catheter, remove the needle, keep the system closed to air',''],['Diagnostic: 50–60 mL for pH, protein, LDH, glucose, cell count, Gram stain and culture, cytology','Send serum protein and LDH too (Light’s criteria).'],['Therapeutic: drain, stopping at 1–1.5 L or with chest pressure or discomfort',''],['Remove the catheter at end-expiration; dressing','']],
+ pearls:['Exudate by Light’s: fluid/serum protein >0.5, fluid/serum LDH >0.6, or fluid LDH >2/3 the upper limit of normal serum.','pH <7.2 or glucose <60, or pus: drainage (chest tube).','Routine post-procedure CXR isn’t needed unless symptoms, air aspirated, multiple passes or ventilated.','Stop for chest discomfort rather than at a fixed volume.'],
+ pit:['Going too low (liver, spleen)','Going under the rib','Marking in one position and tapping in another'],
+ ts:[['Flow stops','Reposition the catheter, have the patient breathe, check for kinks; may be loculated (re-scan).'],['Air aspirated','Leak in the system or lung puncture: close the stopcock, stop, get a CXR.'],['Bloody fluid','Check fluid Hct: >50% of serum means hemothorax.'],['Cough or chest tightness','Stop: usually lung re-expansion.'],['Vasovagal','Stop, lie flat; atropine if needed.']],
+ cx:[['Pneumothorax','CXR; chest tube if large or symptomatic.'],['Re-expansion pulmonary edema','Supportive; O2.'],['Hemothorax (intercostal artery)','Chest tube; surgery or IR.'],['Liver or spleen injury','Imaging; surgery.']],
+ after:['CXR only if indicated','Follow up the studies'],
+ ref:'BTS 2023 pleural disease guideline; Light’s criteria',
+ note:{ind0:'*** pleural effusion, diagnostic and therapeutic',risk:'pneumothorax, bleeding, infection, re-expansion pulmonary edema, organ injury and failure',sites:['Right posterior chest','Left posterior chest','Right lateral chest','Left lateral chest'],guid:['Ultrasound-marked','Real-time ultrasound'],anes:LOCAL,
+  f:[{k:'pos',l:'Position',o:['seated, leaning forward','supine with the head of bed elevated','lateral decubitus']},{k:'dev',l:'Device',o:['8 Fr catheter-over-needle','18G needle']},{k:'vol',l:'Volume (mL)',ph:'1000'},{k:'app',l:'Appearance',ph:'straw-colored'},{k:'sent',l:'Sent for',ph:'pH, protein, LDH, glucose, cell count, Gram stain and culture, cytology'},
+   {k:'cxr',l:'Post-procedure',o:['no new symptoms; CXR not indicated','CXR without pneumothorax','CXR pending']}],
+  tech:'Patient positioned {pos}. {guid} to identify a free-flowing effusion and mark the site above the diaphragm. Prepped with chlorhexidine and draped sterilely. After local anesthesia to the pleura, an {dev} was introduced over the superior border of the rib with continuous aspiration until pleural fluid returned. {vol} mL of {app} fluid removed. Samples sent for {sent}. Catheter removed at end-expiration; sterile dressing applied.',post:'{cxr}.'}},
+
+{id:'peri',n:'Pericardiocentesis',c:'Chest',s:'Ultrasound-guided drainage for tamponade, with agitated saline confirmation.',
+ ind:['Cardiac tamponade with hemodynamic compromise','Arrest with a large effusion'],
+ ci:['Aortic dissection with tamponade: emergent surgery','Traumatic hemopericardium: thoracotomy or OR preferred (temporize only)','Coagulopathy (relative in an emergency)'],
+ eq:['18G spinal needle or pericardiocentesis kit (needle, guidewire, dilator, pigtail catheter)','60 mL syringe and stopcock','Phased-array probe with sterile cover','Chlorhexidine, sterile gloves, drape','1% lidocaine','Agitated saline (two syringes and stopcock)','Drainage bag','Monitor and resuscitation equipment'],
+ prep:['Semi-upright, 30–45°','Find the largest pocket closest to the probe with nothing in between: parasternal, apical or subxiphoid','Parasternal: the internal mammary artery runs 1–2 cm lateral to the sternal edge; find it with color Doppler and plan around it','Subxiphoid (blind or ultrasound): left xiphocostal angle, 30–45° to the skin, toward the left shoulder','Fluid bolus while preparing (preload dependent)'],
+ st:[['Ultrasound: choose the approach, measure depth and angle',''],['Prep; anesthetize if time allows',''],['Insert with continuous aspiration along the planned path, in-plane if possible',''],['At fluid return, confirm with agitated saline seen in the pericardium',''],['Aspirate: even 50 mL can restore BP','Pericardial blood is defibrinated and usually doesn’t clot.'],['Seldinger a pigtail catheter for continued drainage',''],['Secure; reassess hemodynamics and echo','']],
+ pearls:['Ultrasound guidance makes this far safer than the blind subxiphoid approach.','Avoid intubation before drainage if possible: positive pressure can cause collapse.','Ectopy or ST changes mean myocardial contact: withdraw.'],
+ pit:['Blind subxiphoid technique','Entering the RV','Intubating before decompression'],
+ ts:[['Aspirate clots and BP doesn’t improve','Likely intracardiac: withdraw and re-image; compare the Hct with serum.'],['Ectopy or ST elevation','Withdraw.'],['Dry tap','Re-image; loculated or posterior effusion: cardiology or cardiothoracic surgery.'],['Reaccumulates','Leave the pigtail; surgical window.']],
+ cx:[['RV puncture or laceration','Surgery.'],['Coronary injury','Surgery.'],['Arrhythmia','Withdraw; ACLS.'],['Pneumothorax','Chest tube.'],['Pericardial decompression syndrome','Supportive; drain slowly with large effusions.']],
+ after:['Repeat echo','Fluid studies; drain output monitoring','Cardiology or cardiothoracic surgery'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; 2015 ESC pericardial disease guideline',
+ note:{ind0:'Cardiac tamponade with hypotension',risk:'cardiac puncture, coronary injury, arrhythmia, pneumothorax, bleeding and death',guid:['Real-time ultrasound','Landmarks (emergent)'],anes:LOCAL,
+  f:[{k:'ap',l:'Approach',o:['subxiphoid','parasternal','apical']},{k:'vol',l:'Volume (mL)',ph:'150'},{k:'app',l:'Appearance',ph:'non-clotting serosanguinous'},{k:'drain',l:'Drain',o:['pigtail catheter left for drainage','needle removed; no drain left']},{k:'resp',l:'Response',ph:'BP 70/40 → 110/70'}],
+  tech:'{guid} used to identify a circumferential effusion and plan a {ap} approach. Prepped with chlorhexidine and draped sterilely. The needle was advanced with continuous aspiration until pericardial fluid returned; position confirmed with agitated saline in the pericardial space. {vol} mL of {app} fluid removed; {drain}. Hemodynamics improved: {resp}.',post:'Repeat echo: ***.'}},
+
+{id:'cardiovert',n:'Synchronized cardioversion',c:'Chest',s:'Energy by rhythm, pad position, sync checks and what to do when it fails.',
+ ind:['Unstable tachyarrhythmia with a pulse (AF, flutter, SVT, monomorphic VT)','Elective cardioversion of stable AF or flutter'],
+ ci:['Sinus tachycardia or MAT (it won’t work)','AF or flutter >48 h or unknown duration without 3 weeks of anticoagulation or a TEE (if stable)','Digoxin toxicity (relative)'],
+ eq:['Defibrillator with sync mode; pads','Monitor leads attached to the defibrillator','Procedural sedation setup and airway equipment','Atropine and pacing available'],
+ prep:['Pads anterior–posterior (left parasternal and left infrascapular) or anterior–lateral; AP was more effective for AF in trials','Sedation (etomidate 0.1–0.15 mg/kg, propofol or ketamine) with full monitoring'],
+ st:[['Sedate; airway ready',''],['Place pads',''],['Press SYNC; confirm a marker on every QRS','Choose the lead with the tallest R wave; markers on T waves risk VF.'],['Select energy: AF 200 J biphasic; flutter and SVT 50–100 J; monomorphic VT 100 J','Starting AF at higher energy raises first-shock success.'],['Clear, charge, hold the shock button until it fires','There is a short delay while it syncs.'],['Reassess the rhythm and pulse',''],['If repeat shocks are needed, re-press SYNC (many devices default back to off) and escalate','']],
+ pearls:['Polymorphic VT or VF: unsynchronized defibrillation, not sync.','Re-press SYNC after every shock.','Anticoagulate for at least 4 weeks after AF cardioversion, then by CHA2DS2-VASc.'],
+ pit:['Forgetting to sync','Sync markers on the T waves','Inadequate sedation','Cardioverting sinus tachycardia or MAT'],
+ ts:[['Won’t fire','Sync isn’t detecting the QRS: change lead or gain; if pulseless or polymorphic, defibrillate unsynchronized.'],['Shock fails','Escalate energy, change to AP pads, press firmly on the anterior pad, give an antiarrhythmic (amiodarone, ibutilide) and retry.'],['VF after the shock','Defibrillate immediately, unsynchronized.'],['Bradycardia or asystole after','Atropine; pacing.']],
+ cx:[['VF from a poorly synced shock','Defibrillate.'],['Bradyarrhythmia','Atropine; pacing.'],['Skin burns','Topical care.'],['Thromboembolism','Anticoagulation as above.'],['Sedation complications','Airway support.']],
+ after:['12-lead ECG','Anticoagulation plan','Monitor until back to baseline after sedation'],
+ ref:'2023 ACC/AHA/ACCP/HRS AF guideline; 2020 AHA ACLS guidelines',
+ note:{ind0:'*** with hemodynamic instability',risk:'arrhythmia including VF, skin burns, thromboembolism and sedation complications',anes:['Procedural sedation (see separate sedation note)','None (unresponsive)'],
+  f:[{k:'rhy',l:'Rhythm',o:['atrial fibrillation with rapid ventricular response','atrial flutter','SVT','monomorphic VT with a pulse']},{k:'pads',l:'Pads',o:['anterior–posterior','anterior–lateral']},{k:'j',l:'Energy and shocks',ph:'one 200 J biphasic synchronized shock'},{k:'res',l:'Result',ph:'sinus rhythm at 82'}],
+  tech:'Pads placed in the {pads} position. Synchronized mode confirmed with markers on each QRS complex. {rhy} treated with {j}, resulting in {res}.',post:'Post-procedure 12-lead ECG: ***. Returned to baseline after sedation.'}},
+
+{id:'pace',n:'Transcutaneous pacing',c:'Chest',s:'Pads, demand mode, finding capture and proving mechanical capture.',
+ ind:['Unstable bradycardia unresponsive to atropine (or when atropine won’t work: high-grade AV block, transplant heart)','Bridge to transvenous pacing'],
+ ci:['Hypothermia-related bradycardia (relative)'],
+ eq:['Pacer-defibrillator with pacing pads','ECG leads attached to the device (demand mode needs them)','Analgesia and sedation'],
+ prep:['Pads anterior–posterior: anterior over the cardiac apex, posterior left infrascapular','Analgesia: fentanyl ± low-dose midazolam or ketamine'],
+ st:[['Pads and monitor leads on',''],['Analgesia',''],['Demand mode; rate 60–80',''],['Increase mA until electrical capture: a wide QRS and T wave after every spike','Usual capture threshold 50–100 mA.'],['Set 5–10 mA above threshold',''],['Confirm mechanical capture: femoral pulse, pulse-ox waveform or bedside echo','Muscle twitching makes carotid checks misleading.'],['Arrange transvenous pacing','']],
+ pearls:['Electrical capture is not mechanical capture: always check a pulse or the heart on ultrasound.','Treat the cause: hyperkalemia, drug toxicity (beta blocker, calcium channel blocker, digoxin), ischemia.'],
+ pit:['Calling pacer artifact capture','Too little analgesia','No monitor leads in demand mode'],
+ ts:[['No capture at high mA','Reposition pads AP, check contact (shave, dry); correct hyperkalemia or acidosis; transvenous pacing.'],['Intermittent capture','Increase mA; check pads.'],['Patient in pain','More analgesia; use the lowest mA that captures.']],
+ cx:[['Pain','Analgesia.'],['Skin burns','Reposition pads periodically.'],['Missing VF under the pacing artifact','Check the rhythm with pacing paused if concerned.']],
+ after:['Transvenous pacing or cardiology','Treat the underlying cause'],
+ ref:'2020 AHA ACLS guidelines',
+ note:{ind0:'Symptomatic bradycardia (***) unresponsive to atropine',risk:'pain, skin burns and failure to capture',anes:['Analgesia and sedation: ***','None (unresponsive)'],
+  f:[{k:'rhy',l:'Rhythm',ph:'complete heart block at 30'},{k:'rate',l:'Rate',ph:'70'},{k:'ma',l:'Capture (mA)',ph:'80'},{k:'mech',l:'Mechanical capture by',o:['femoral pulse','pulse-oximetry waveform','bedside echocardiography']}],
+  tech:'Pacing pads placed anterior–posterior with monitor leads attached. Demand pacing at a rate of {rate} for {rhy}. Electrical capture at {ma} mA, with output set 10 mA above threshold. Mechanical capture confirmed by {mech}.',post:'Cardiology consulted for transvenous pacing.'}},
+
+/* ===================== Neuro and abdomen ===================== */
+{id:'lp',n:'Lumbar puncture',c:'Neuro and abdomen',s:'Positioning, the L3–L5 interspaces, opening pressure and the fixes for bone and dry taps.',
+ ind:['Suspected meningitis or encephalitis','Suspected subarachnoid hemorrhage with a negative CT done >6 h after onset','Idiopathic intracranial hypertension (opening pressure)','Guillain-Barré, MS and other CSF diagnoses'],
+ ci:['Signs of raised ICP or mass effect: CT first if focal deficit, papilledema, new seizure, immunocompromise, altered mental status or age >60','Coagulopathy or anticoagulation (platelets <50, INR >1.5; hold DOACs per ASRA timing)','Skin infection at the site','Suspected spinal epidural abscess'],
+ eq:['LP kit: 20 or 22G spinal needle (3.5 in; 5 in for larger patients); atraumatic pencil-point needle if available','Manometer with three-way stopcock','4 collection tubes','Chlorhexidine, drape, sterile gloves, mask','1% lidocaine with 25G and 22G needles','Gauze and bandage','Ultrasound (difficult landmarks)'],
+ prep:['Lateral decubitus (needed for an accurate opening pressure): knees to chest, shoulders and hips stacked perpendicular to the bed, back at the edge','Or seated, leaning forward over a table (easier in obesity)','The line across the iliac crests (Tuffier’s) is at the L4 spinous process: use L3–L4 or L4–L5','Mark with ultrasound if landmarks are difficult'],
+ st:[['Mark the interspace; prep and drape widely',''],['Skin wheal, then anesthetize deeper along the track',''],['Insert the needle with stylet, bevel up (facing the ceiling when lateral), aiming toward the umbilicus','Bevel parallel to the dural fibers lowers post-LP headache.'],['Advance slowly; after about 3–4 cm, remove the stylet every 2–3 mm to check for CSF','You may feel a pop through the ligamentum flavum and dura.'],['At CSF flow, attach the manometer, straighten the legs and have the patient relax; read opening pressure','Normal 10–20 cm H2O lateral.'],['Collect tubes 1–4 (about 1–2 mL each; more for cultures, PCR or cytology)','Tubes 1 and 4: cell count. 2: protein and glucose. 3: Gram stain and culture.'],['Replace the stylet before withdrawing','Reduces post-LP headache.'],['Bandage','']],
+ pearls:['An atraumatic (pencil-point) needle about halves post-LP headache.','Bed rest afterward doesn’t prevent headache.','Opening pressure is only valid lateral with the legs extended.','Bloody tap: falling RBCs from tube 1 to 4 suggests traumatic; xanthochromia suggests SAH.','Suspected bacterial meningitis: give antibiotics first if the CT or LP will be delayed.'],
+ pit:['Rotated shoulders or hips sending the needle off midline','Going above L2 (conus)','Skipping the platelet and anticoagulant check','Delaying antibiotics for imaging and LP'],
+ ts:[['Bone, shallow','Likely the spinous process: withdraw to the subcutaneous tissue and redirect more cephalad.'],['Bone, deep','Likely lamina or vertebral body: withdraw and redirect toward the midline and slightly cephalad.'],['Shooting pain down one leg','Too lateral, touching a nerve root: withdraw and redirect toward the midline (away from that side).'],['In the space but no flow','Rotate the needle 90°, wait, advance 1–2 mm with the stylet in; check the needle isn’t too short.'],['Bloody tap that clears','Traumatic: let it clear before collecting.'],['Repeated dry taps','Seated position, ultrasound, another interspace, or fluoroscopic LP by IR.']],
+ cx:[['Post-LP headache (positional, 24–48 h)','Fluids, caffeine, analgesia; epidural blood patch if it persists.'],['Spinal hematoma (back pain, leg weakness)','Emergent MRI and neurosurgery.'],['Infection','Antibiotics.'],['Herniation','Avoided by appropriate CT screening.'],['Nerve root irritation','Usually resolves.']],
+ after:['Return precautions: severe headache, fever, back pain, leg weakness or numbness, bowel or bladder changes'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; IDSA bacterial meningitis guideline',
+ note:{ind0:'Evaluation for ***',risk:'post-procedure headache, bleeding, infection, nerve irritation and failure',sites:['L3–L4 interspace','L4–L5 interspace','L5–S1 interspace','L2–L3 interspace'],guid:['Landmarks','Ultrasound-marked'],anes:LOCAL,
+  f:[{k:'pos',l:'Position',o:['lateral decubitus','seated']},{k:'ndl',l:'Needle',o:['20G Quincke','22G Quincke','22G atraumatic (pencil-point)','25G atraumatic (pencil-point)']},{k:'op',l:'Opening pressure (cm H2O)',ph:'18'},{k:'vol',l:'Volume (mL)',ph:'10'},{k:'app',l:'Appearance',ph:'clear and colorless'},{k:'sent',l:'Sent for',ph:'cell count tubes 1 and 4, protein, glucose, Gram stain and culture'}],
+  tech:'Patient placed in the {pos} position. {guid} used to identify the interspace. Skin prepped with chlorhexidine and draped sterilely. A {ndl} spinal needle was introduced in the midline and CSF obtained. Opening pressure {op} cm H2O. {vol} mL of {app} CSF collected in 4 tubes and sent for {sent}. Stylet replaced and needle removed. Sterile dressing applied.',post:'Neurologic exam unchanged; return precautions given.'}},
+
+{id:'para',n:'Paracentesis',c:'Neuro and abdomen',s:'Ultrasound-marked diagnostic or large-volume tap, Z-track, studies and albumin.',
+ ind:['New ascites','Suspected SBP: any admitted cirrhotic with ascites, and those with fever, abdominal pain, encephalopathy, AKI or GI bleeding','Therapeutic for tense or symptomatic ascites'],
+ ci:['Clinically evident DIC or hyperfibrinolysis','Acute abdomen needing surgery','Infection at the site','Marked bowel distension or pregnancy (relative; ultrasound guidance)','INR and platelet count are not contraindications (routine FFP or platelets not recommended)'],
+ eq:['Paracentesis kit (catheter over needle, e.g. 15G) or an 18–20G spinal needle','1% lidocaine, 10 mL','Chlorhexidine, sterile gloves, drape','60 mL syringe; blood culture bottles; lavender and red tubes','Vacuum bottles and tubing (large volume)','Curvilinear probe','Dressing; 25% albumin if >5 L'],
+ prep:['Supine, tilted slightly toward the side','Left lower quadrant: about 3 cm (two fingerbreadths) cephalad and medial to the ASIS, lateral to the rectus sheath (inferior epigastric vessels)','Ultrasound: deepest pocket free of bowel; color Doppler for abdominal-wall vessels; mark it'],
+ st:[['Ultrasound and mark the site',''],['Prep and drape; anesthetize the skin, then down to the peritoneum','Aspirating ascites with the anesthetic needle tells you the depth.'],['Z-track: pull the skin about 2 cm caudad before inserting','Reduces leak.'],['Advance with negative pressure in 5 mm steps until fluid returns',''],['Advance the catheter over the needle; remove the needle',''],['Diagnostic: inoculate blood culture bottles at the bedside (10 mL each); cell count, albumin, total protein, Gram stain','Add glucose, LDH, amylase or cytology as indicated.'],['Therapeutic: connect to vacuum bottles',''],['Remove and dress','']],
+ pearls:['PMN ≥250/µL = SBP.','SAAG ≥1.1 = portal hypertension.','Albumin 6–8 g per liter removed when >5 L.','Bedside blood-culture inoculation raises the yield.','Coagulopathy in cirrhosis is common and not a reason to delay.'],
+ pit:['Midline taps through scars or collaterals','Blind taps without ultrasound','Large-volume removal without albumin','Missing the SBP workup in an admitted cirrhotic'],
+ ts:[['Flow stops','Tilt the patient toward the side, rotate or slightly withdraw the catheter; don’t advance a needle blindly (bowel).'],['Bloody fluid that doesn’t clear','Vessel injury or hemorrhagic ascites: stop; compare fluid and serum Hct.'],['Persistent leak after','Ostomy bag, pressure dressing or purse-string suture; Z-track next time.'],['Stool or air aspirated','Bowel puncture: stop; antibiotics; surgery consult (usually managed conservatively).']],
+ cx:[['Abdominal wall hematoma or hemoperitoneum (inferior epigastric, varix)','Pressure, imaging; IR.'],['Bowel perforation','Antibiotics; surgery.'],['Persistent leak','As above.'],['Post-paracentesis circulatory dysfunction','Albumin with large volumes.']],
+ after:['Albumin if >5 L removed','Monitor BP and the site'],
+ ref:'2021 AASLD ascites guideline',
+ note:{ind0:'*** ascites; evaluate for SBP',risk:'bleeding, infection, bowel perforation, persistent leak and hypotension',sites:['Left lower quadrant','Right lower quadrant'],guid:['Ultrasound-marked','Real-time ultrasound'],anes:LOCAL,
+  f:[{k:'type',l:'Type',o:['diagnostic','therapeutic (large-volume)','diagnostic and therapeutic']},{k:'dev',l:'Device',o:['catheter-over-needle','18G spinal needle']},{k:'vol',l:'Volume',ph:'4.5 L'},{k:'app',l:'Appearance',ph:'clear yellow'},{k:'sent',l:'Sent for',ph:'cell count, albumin, total protein, Gram stain and culture'},{k:'alb',l:'Albumin',o:['not indicated (<5 L)','*** g of 25% albumin given']}],
+  tech:'{type} paracentesis. {guid} to identify a large pocket of ascites free of bowel and abdominal-wall vessels. Prepped with chlorhexidine and draped sterilely. Using Z-track technique, a {dev} was advanced with continuous aspiration until ascitic fluid returned. {vol} of {app} fluid removed. Samples sent for {sent}; blood culture bottles inoculated at the bedside. Catheter removed; site dressed without leak.',post:'Albumin: {alb}.'}},
+
+/* ===================== Musculoskeletal ===================== */
+{id:'arthro',n:'Arthrocentesis',c:'Musculoskeletal',s:'Knee and other joints: approaches, what to send, and septic vs crystal.',
+ ind:['Suspected septic arthritis or crystal arthropathy','Hemarthrosis or effusion relief','Suspected intra-articular fracture (fat globules)'],
+ ci:['Cellulitis over the approach (choose another route)','Prosthetic joint: involve orthopedics','Coagulopathy (relative)'],
+ eq:['18G 1.5 in needle (knee); 20–22G for small joints','10–60 mL syringes','1% lidocaine','Chlorhexidine, sterile gloves','Tubes: lavender (cell count), sterile (culture), green or plain (crystals)','Gauze, bandage','Ultrasound'],
+ prep:['Knee: supine, extended or 15–20° flexion over a towel','Superolateral approach: 1 cm superior and lateral to the superolateral patella, directed under the patella toward the center','Milk the suprapatellar pouch from the medial side','Ankle: anteromedial, medial to the tibialis anterior tendon','Elbow: center of the triangle of the lateral epicondyle, radial head and olecranon'],
+ st:[['Confirm the effusion; mark the site (ultrasound if unclear)',''],['Prep; local to the skin',''],['Insert under the patella toward the joint center with aspiration',''],['Aspirate as much as possible; milk the suprapatellar pouch',''],['Send cell count and differential, Gram stain and culture, crystals',''],['Remove; bandage','']],
+ pearls:['Synovial WBC >50,000 suggests infection, but lower counts don’t rule it out.','Crystals don’t exclude coexisting infection.','Fat globules in a hemarthrosis mean an intra-articular fracture.','Inject steroid only once infection is excluded.'],
+ pit:['Going through cellulitis','Forgetting the culture tube','Scraping cartilage with the needle'],
+ ts:[['Dry tap','Reposition, milk the pouch, try a larger needle, use ultrasound.'],['Bone','Withdraw and redirect.'],['Bloody','Traumatic tap clears; a true hemarthrosis stays uniform.']],
+ cx:[['Infection (rare)','Antibiotics.'],['Bleeding','Pressure.'],['Cartilage injury','Technique.']],
+ after:['Follow up cultures; treat empirically if septic arthritis is suspected'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine',
+ note:{ind0:'Acute monoarthritis; evaluate for septic arthritis',risk:'bleeding, infection, pain and failure',sites:['Right knee','Left knee','Right ankle','Left ankle','Right elbow','Left elbow','Right wrist','Left wrist'],guid:['Landmarks','Ultrasound-guided'],anes:LOCAL,
+  f:[{k:'ap',l:'Approach',o:['superolateral','superomedial','anteromedial','lateral']},{k:'ndl',l:'Needle',o:['18G','20G','22G']},{k:'vol',l:'Volume (mL)',ph:'30'},{k:'app',l:'Appearance',ph:'cloudy yellow'},{k:'sent',l:'Sent for',ph:'cell count, Gram stain and culture, crystals'}],
+  tech:'{guid} used. Prepped with chlorhexidine using sterile technique. An {ndl} needle was introduced by the {ap} approach and {vol} mL of {app} synovial fluid aspirated. Sent for {sent}. Needle removed; bandage applied.',post:''}},
+
+{id:'shoulder',n:'Shoulder dislocation reduction',c:'Musculoskeletal',s:'Anterior shoulder reduction: intra-articular lidocaine, technique ladder and checks.',
+ ind:['Anterior glenohumeral dislocation'],
+ ci:['Humeral neck fracture with the dislocation: orthopedics','Posterior dislocation: different technique, often orthopedics'],
+ eq:['Analgesia or procedural sedation, or intra-articular lidocaine (20 mL 1% with an 18–20G needle)','Sheet for traction–countertraction','Sling','Pre- and post-reduction X-rays (or ultrasound)'],
+ prep:['Pre-reduction X-ray (AP and Y or axillary), unless a recurrent atraumatic dislocation with a classic exam','Neurovascular exam: axillary nerve (deltoid sensation), radial pulse','Intra-articular lidocaine: lateral approach, 2 cm below the acromion into the empty glenoid hollow'],
+ st:[['X-ray and neurovascular exam',''],['Analgesia: intra-articular lidocaine or sedation','Intra-articular lidocaine works for many and shortens the ED stay.'],['External rotation: elbow at the side flexed 90°, slowly externally rotate over 5–10 min','Stop and wait at each spasm.'],['Alternatives: Cunningham (massage and posture), FARES, scapular manipulation, Stimson (prone, weight), traction–countertraction','Switch technique rather than force one.'],['Feel the clunk; check range of motion',''],['Repeat the neurovascular exam; post-reduction X-ray',''],['Sling; orthopedics follow-up','']],
+ pearls:['Most anterior dislocations reduce without sedation with patience and relaxation.','Hill-Sachs and Bankart lesions are common.','Over 40: check the rotator cuff at follow-up.'],
+ pit:['Missing a posterior dislocation (seizure, electrocution; lightbulb sign)','Missing a fracture','Forcing a technique through muscle spasm'],
+ ts:[['Muscle spasm','Slow down, more analgesia, change technique; sedation.'],['Fails after 2–3 tries','Sedation, a different technique, orthopedics.'],['Fracture-dislocation','Orthopedics before reduction.']],
+ cx:[['Axillary nerve injury','Document before and after; follow-up.'],['Iatrogenic fracture','Orthopedics.'],['Vascular injury','Vascular surgery.'],['Recurrence','Follow-up.']],
+ after:['Sling for comfort; early gentle range of motion','Orthopedics follow-up in 1–2 weeks'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine',
+ note:{ind0:'*** anterior shoulder dislocation',risk:'fracture, nerve or vessel injury, failure and the need for sedation',sites:['Right shoulder','Left shoulder'],anes:['Intra-articular 1% lidocaine, {ml} mL','Procedural sedation (see separate sedation note)','Oral or IV analgesia only'],
+  f:[{k:'tq',l:'Technique',o:['external rotation','Cunningham','FARES','scapular manipulation','Stimson','traction–countertraction']},{k:'pre',l:'Pre-reduction NV',o:['intact, including axillary nerve sensation','***']},{k:'postnv',l:'Post-reduction NV',o:['intact, including axillary nerve sensation','***']},{k:'xr',l:'Post X-ray',o:['concentric reduction without new fracture','pending']}],
+  tech:'Pre-reduction neurovascular exam {pre}. Reduction by {tq} technique with a palpable clunk and restored range of motion. Post-reduction neurovascular exam {postnv}.',post:'Post-reduction X-ray: {xr}. Sling applied; orthopedics follow-up arranged.'}},
+
+{id:'radius',n:'Distal radius reduction and splint',c:'Musculoskeletal',s:'Hematoma block, finger-trap traction, reduction and a sugar-tong splint.',
+ ind:['Displaced or angulated distal radius fracture (Colles and similar)'],
+ ci:['Open fracture: orthopedics and antibiotics','Acute carpal tunnel syndrome or compartment syndrome: urgent orthopedics'],
+ eq:['Hematoma block: 10 mL 1% lidocaine, 20–22G needle','Finger traps and 10–15 lb (4–7 kg) of weight','Splint: plaster or fiberglass, padding, elastic wrap, lukewarm water','Post-reduction X-ray'],
+ prep:['Neurovascular exam, especially median nerve','Acceptable alignment (general guide): radial shortening <3 mm, dorsal tilt <10°, articular step-off <2 mm','Hematoma block: dorsal wrist over the fracture'],
+ st:[['Hematoma block: prep the dorsal wrist, enter the fracture hematoma (blood aspirates), inject 10 mL lidocaine; wait 10 min','Aspirating blood confirms you are in the hematoma.'],['Finger traps on index and middle (± ring) fingers, 10–15 lb counter-traction for 5–10 min','Disimpacts the fracture.'],['Reduce: exaggerate the deformity, then press the distal fragment volar and ulnar',''],['Sugar-tong splint: from the dorsal MCPs, around the elbow, to the palmar crease; mold three-point','Wrist neutral to slightly flexed and ulnar deviated.'],['Post-reduction X-ray and neurovascular exam',''],['Elevate; orthopedics follow-up within about a week','']],
+ pearls:['A hematoma block is safe and effective; a Bier block is an alternative.','The sugar-tong controls forearm rotation.','Avoid splinting in marked flexion (median nerve compression).'],
+ pit:['Inadequate disimpaction','Hot water under plaster (burns) or a splint that’s too tight','Skipping the median nerve exam'],
+ ts:[['Alignment still unacceptable','One more attempt with more traction; then orthopedics.'],['Block not working','Make sure you aspirated blood from the hematoma; add more lidocaine.'],['Worsening numbness after','Acute carpal tunnel syndrome: loosen the splint; urgent orthopedics.']],
+ cx:[['Median nerve injury or acute carpal tunnel','Urgent orthopedics.'],['Compartment syndrome','Remove the splint; orthopedics.'],['Skin breakdown','Padding.'],['Loss of reduction','Follow-up X-ray.']],
+ after:['Elevation and finger motion','Splint care; return for numbness, color change or severe pain','Orthopedics follow-up within 1 week'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; AAOS 2020 distal radius guideline',
+ note:{ind0:'Displaced *** distal radius fracture',risk:'nerve injury, skin injury, loss of reduction and need for surgery',sites:['Right wrist','Left wrist'],anes:['Hematoma block, 1% lidocaine, {ml} mL','Bier block','Procedural sedation (see separate sedation note)'],
+  f:[{k:'pre',l:'Pre-reduction NV',o:['intact, including median nerve sensation','***']},{k:'postnv',l:'Post-reduction NV',o:['intact, including median nerve sensation','***']},{k:'spl',l:'Splint',o:['sugar-tong','volar']},{k:'xr',l:'Post X-ray',ph:'improved alignment, dorsal tilt neutral'}],
+  tech:'Pre-reduction neurovascular exam {pre}. After anesthesia, finger-trap traction with 10 lb counterweight for 10 min, then closed reduction by exaggeration of the deformity and volar-ulnar pressure on the distal fragment. A well-padded, molded {spl} splint was applied. Post-reduction neurovascular exam {postnv}; capillary refill <2 s in all digits.',post:'Post-reduction X-ray: {xr}. Orthopedics follow-up arranged.'}},
+
+/* ===================== Skin and soft tissue ===================== */
+{id:'lac',n:'Laceration repair',c:'Skin and soft tissue',s:'Exam, irrigation, closure choice by site, suture removal timing and tetanus.',
+ ind:['Wounds needing closure for hemostasis, function or cosmesis'],
+ ci:['Infected wounds','High-risk bites (hand, cat): usually leave open or delay closure','Old wounds (>12–18 h on the body; the face can often be closed later)','Puncture wounds'],
+ eq:['Irrigation: tap water or saline, ~50–100 mL per cm, 35 mL syringe with splash shield','1% lidocaine ± epinephrine; 27–30G needle','Suture kit; sutures by site (below)','Tissue adhesive, staples, Steri-strips','Chlorhexidine for the surrounding skin','Lighting; tourniquet for digits','X-ray if glass or radiopaque foreign body possible'],
+ prep:['Neurovascular and tendon exam before anesthesia, through full range of motion','Explore the full depth in a bloodless field','Sutures: face 6-0 nonabsorbable (or 5-0 fast-absorbing); scalp staples or 4-0; trunk and extremity 4-0; hand 5-0; deep layer 4-0 or 5-0 absorbable','Tetanus status'],
+ st:[['Neurovascular and tendon exam',''],['Anesthetize: infiltrate through the wound edges or use a regional or digital block','Buffering with bicarbonate and slow injection hurt less.'],['Irrigate and debride devitalized tissue','Tap water works as well as saline.'],['Explore: foreign body, tendon, joint capsule',''],['Close: deep absorbable layer if tension or dead space; skin with everting simple interrupted sutures','Lip: align the vermilion border first.'],['Dressing; tetanus',''],['Give suture removal timing','']],
+ pearls:['Removal: face 3–5 days; scalp 7–10; trunk and arms 7–10; legs and feet 10–14; over joints 14.','Lidocaine with epinephrine is safe in fingers, nose and ears.','Tissue adhesive for low-tension wounds under about 5 cm.','Hair apposition works for scalp lacerations.','Prophylactic antibiotics are not routine: consider for bites, heavily contaminated hand wounds, open fractures, immunocompromise.','Tetanus: Tdap if >5 years for dirty wounds or >10 years for clean; add TIG if fewer than 3 prior doses.'],
+ pit:['Missing a partial tendon laceration (still moves normally)','Missing a foreign body (X-ray for glass)','Closing an infected wound or high-risk bite','Shaving an eyebrow','Closing under tension'],
+ ts:[['Bleeding hides the field','Pressure, elevation, epinephrine, tourniquet for digits; tie off small vessels.'],['Edges invert','Vertical or horizontal mattress sutures.'],['Gaping under tension','Deep layer; undermine the edges.'],['Dog ear at the end','Excise a small triangle and close.'],['Child can’t tolerate','Regional block; intranasal midazolam or ketamine sedation.']],
+ cx:[['Infection','Remove some sutures; antibiotics.'],['Dehiscence','Reassess; delayed closure.'],['Retained foreign body','Imaging; removal.'],['Missed tendon or nerve injury','Specialist referral.']],
+ after:['Keep clean and dry 24–48 h, then gentle washing','Signs of infection','Suture removal timing; sun protection for facial scars'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine; CDC tetanus prophylaxis',
+ note:{ind0:'*** cm laceration of the ***',risk:'infection, bleeding, scarring, dehiscence and retained foreign body',anes:['1% lidocaine with epinephrine, {ml} mL, local infiltration','1% lidocaine, {ml} mL, local infiltration','Digital block, 1% lidocaine, {ml} mL','Topical anesthetic (LET)','None'],
+  f:[{k:'loc',l:'Location',ph:'left forearm, volar'},{k:'len',l:'Length (cm)',ph:'3'},{k:'shape',l:'Shape',o:['linear','curvilinear','stellate','flap']},{k:'dep',l:'Depth',o:['through the dermis','into subcutaneous tissue','to fascia']},
+   {k:'irr',l:'Irrigation',ph:'250 mL normal saline'},{k:'exp',l:'Exploration',o:['no foreign body, tendon, nerve or vessel injury; base visualized','***']},
+   {k:'deep',l:'Deep closure',o:['none','*** 4-0 absorbable buried interrupted sutures']},{k:'skin',l:'Skin closure',ph:'5 × 4-0 nylon simple interrupted'},{k:'cx2',l:'Complexity',o:['simple','intermediate (layered)','complex']},{k:'tet',l:'Tetanus',o:['up to date','Tdap given','Tdap and TIG given']}],
+  tech:'{len} cm {shape} laceration of the {loc}, {dep}. Neurovascular and tendon function intact distally before anesthesia. Wound irrigated with {irr} and explored in a bloodless field: {exp}. Deep closure: {deep}. Skin closed with {skin}. {cx2} repair. Dressing applied. Tetanus: {tet}.',post:'Wound care and suture removal timing given; return for signs of infection.'}},
+
+{id:'id',n:'Abscess incision and drainage',c:'Skin and soft tissue',s:'Ultrasound confirmation, incision or loop drainage, packing and antibiotics.',
+ ind:['Fluctuant skin abscess, ideally confirmed on ultrasound'],
+ ci:['Specialist locations: central face, hand, perirectal, deep neck, breast near the areola (often)','Possible pseudoaneurysm (groin or arm in injection drug use): Doppler first'],
+ eq:['#11 scalpel; curved hemostat','Irrigation syringe and saline','1% lidocaine ± epinephrine (field block)','Packing gauze (optional) or vessel loop','Culture swab','Gauze and dressing','Ultrasound'],
+ prep:['Ultrasound: pocket size and depth; color Doppler to rule out a vessel','Field block around the abscess (local works poorly in acidic pus)'],
+ st:[['Ultrasound: confirm the pocket, rule out a vessel',''],['Field block',''],['Incise along skin lines over the full length of the fluctuance','Or loop drainage: two 4–5 mm incisions at either end, with a vessel loop tied loosely through.'],['Express pus; send culture',''],['Break up loculations with the hemostat',''],['Irrigate',''],['Packing optional; dressing','Packing isn’t needed for most abscesses under 5 cm.']],
+ pearls:['TMP-SMX or clindamycin after drainage modestly improves cure (Talan 2016, Daum 2017): consider for >2 cm, multiple abscesses, systemic signs or immunocompromise.','Loop drainage is less painful with fewer return visits, especially in children.','Recurrent abscesses: think hidradenitis, pilonidal disease, MRSA decolonization.'],
+ pit:['Incising cellulitis without a pocket','Incising a pseudoaneurysm','An incision too small to drain'],
+ ts:[['No pus','No abscess (cellulitis) or the wrong spot: re-scan.'],['Bleeding','Pressure; lidocaine with epinephrine.'],['Pain limits drainage','Regional block; sedation.']],
+ cx:[['Recurrence','Follow-up; antibiotics.'],['Bleeding','Pressure.'],['Fistula or scarring','Follow-up.']],
+ after:['Warm soaks; recheck in 48 h if packed','Return for spreading redness, fever'],
+ ref:'2014 IDSA SSTI guideline; Talan NEJM 2016; Daum NEJM 2017',
+ note:{ind0:'*** cm abscess of the ***',risk:'bleeding, pain, recurrence, scarring and the need for repeat drainage',anes:['1% lidocaine with epinephrine, {ml} mL, field block','1% lidocaine, {ml} mL, field block','Procedural sedation (see separate sedation note)'],guid:['Ultrasound-confirmed','Clinical exam'],
+  f:[{k:'loc',l:'Location',ph:'right axilla'},{k:'size',l:'Size (cm)',ph:'3 × 2'},{k:'tq',l:'Technique',o:['linear incision','loop drainage']},{k:'pus',l:'Purulence',ph:'5 mL of purulent material'},{k:'pack',l:'Packing',o:['none','*** packing placed']},{k:'cult',l:'Culture',o:['sent','not sent']}],
+  tech:'{guid} {size} cm abscess of the {loc}. Prepped with chlorhexidine. Drained by {tq}, expressing {pus}. Loculations broken with a hemostat and the cavity irrigated. Packing: {pack}. Culture {cult}. Dressing applied.',post:'Wound care and return precautions given.'}},
+
+/* ===================== Head and neck ===================== */
+{id:'epi',n:'Epistaxis: anterior',c:'Head and neck',s:'Pressure, vasoconstrictor, cautery, TXA and packing, and when to think posterior.',
+ ind:['Anterior epistaxis that persists despite pressure'],
+ ci:['Bilateral cautery of the septum (perforation risk)'],
+ eq:['Headlamp; nasal speculum; Frazier suction','Oxymetazoline or TXA-soaked pledgets; 4% topical lidocaine','Silver nitrate sticks','Nasal tampons (inflatable or expanding sponge)','Emesis basin; gown and eye protection'],
+ prep:['Sit up, lean forward; blow out clots','Firm continuous pressure on the soft nose for 10–15 min (not the bridge)','Check vitals and anticoagulants; HTN is common but not an acute target'],
+ st:[['Pressure 15 min with oxymetazoline-soaked pledgets',''],['Find the source (Kiesselbach’s plexus) with a headlamp and suction',''],['Silver nitrate: cauterize in a ring around the vessel, then the vessel, on one side only','Cautery works poorly on an actively bleeding vessel: vasoconstrict first.'],['Or topical TXA: 500 mg on a pledget (or nebulized)','TXA lowered rebleeding and the need for packing in trials.'],['Pack: inflatable tampon (soaked in water) or expanding sponge, inserted along the floor of the nose parallel to the palate','Not upward toward the eye.'],['Observe 15–30 min; look in the pharynx for posterior bleeding','']],
+ pearls:['Insert packs along the floor of the nose.','Packs can be bilateral for septal tamponade.','Prophylactic antibiotics for anterior packs aren’t routinely needed.','Posterior source: bleeding down the pharynx despite a good anterior pack, or bilateral; posterior balloon and ENT.'],
+ pit:['Pressure on the bony bridge rather than the soft nose','Cauterizing both sides of the septum','Missing a posterior source'],
+ ts:[['Still bleeding with an anterior pack','Pack the other side, or treat as posterior: double-balloon posterior pack, ENT, admit.'],['Can’t see the source','Suction, vasoconstrict, better light.'],['Pack slips out','Reinsert, hydrated and lubricated.'],['Anticoagulated','TXA and packing; usually continue the anticoagulant unless life-threatening.']],
+ cx:[['Septal perforation','Unilateral cautery only.'],['Sinusitis','Remove packs in 2–3 days.'],['Toxic shock syndrome (rare)','Remove pack; treat.'],['Aspiration','Airway.']],
+ after:['Avoid nose blowing, straining and NSAIDs; saline spray and petrolatum','ENT follow-up for pack removal in 2–3 days'],
+ ref:'2020 AAO-HNS epistaxis guideline',
+ note:{ind0:'Persistent anterior epistaxis despite pressure',risk:'pain, rebleeding, septal injury, infection and the need for further packing',sites:['Right naris','Left naris','Bilateral'],anes:['Topical 4% lidocaine with oxymetazoline','None'],
+  f:[{k:'src',l:'Source',ph:'anterior septum, Kiesselbach’s plexus'},{k:'tq',l:'Treatment',o:['silver nitrate cautery','topical tranexamic acid','anterior packing with an inflatable tampon','anterior packing with an expanding sponge']},{k:'res',l:'Result',o:['hemostasis after 30 min of observation','***']}],
+  tech:'Bleeding source identified at the {src} with headlamp and suction. After topical vasoconstriction and anesthesia, treated with {tq}. No posterior bleeding on oropharyngeal exam. Result: {res}.',post:'ENT follow-up arranged; nasal precautions given.'}},
+
+{id:'canth',n:'Lateral canthotomy and cantholysis',c:'Head and neck',s:'Orbital compartment syndrome: when to cut, how, and how to know it worked.',
+ ind:['Orbital compartment syndrome (usually retrobulbar hemorrhage): decreased vision, afferent pupillary defect, proptosis, tense lids, IOP >40 mmHg','Clinical diagnosis: don’t wait for CT'],
+ ci:['!Globe rupture'],
+ eq:['Straight hemostat','Sharp scissors (Stevens or suture scissors)','Toothed forceps (Adson)','1% lidocaine with epinephrine','Saline; tonometer'],
+ prep:['Supine, head stabilized','Anesthetize the lateral canthus','Point blade tips away from the globe throughout'],
+ st:[['Local anesthetic into the lateral canthus',''],['Clamp the lateral canthus with the hemostat to the orbital rim for 1 min','Crushes the tissue and limits bleeding.'],['Cut the canthus horizontally 1–2 cm to the orbital rim',''],['Grasp the lower lid, pull down and out, and strum with closed scissors to find the inferior crus of the lateral canthal tendon',''],['Cut the inferior crus (cantholysis): the lower lid should fall freely away from the globe','Canthotomy alone is not enough.'],['Recheck IOP and vision; if still high, cut the superior crus',''],['Emergent ophthalmology','']],
+ pearls:['It is a clinical diagnosis; do it before CT.','Success: a freely mobile lower lid and IOP falling below 40.','Vision loss can be permanent within about 90–120 min.'],
+ pit:['Canthotomy without cantholysis','Blades pointed toward the globe','Waiting for imaging or ophthalmology'],
+ ts:[['IOP still high','Complete the inferior cantholysis; then cut the superior crus.'],['Bleeding','Pressure.']],
+ cx:[['Bleeding','Pressure.'],['Infection','Antibiotics if needed.'],['Lid malposition','Ophthalmology repair later.'],['Globe injury','Technique.']],
+ after:['Ophthalmology; the wound usually heals without repair'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine',
+ note:{ind0:'Orbital compartment syndrome with ***',risk:'bleeding, infection, globe injury and eyelid malposition',sites:['Right eye','Left eye'],anes:['1% lidocaine with epinephrine, {ml} mL'],
+  f:[{k:'pre',l:'Pre IOP / VA',ph:'IOP 55, VA count fingers'},{k:'cuts',l:'Cantholysis',o:['inferior crus','inferior and superior crus']},{k:'postiop',l:'Post IOP / VA',ph:'IOP 28, VA 20/60'}],
+  tech:'Pre-procedure: {pre}. Lateral canthus anesthetized and clamped with a hemostat for 1 min. Lateral canthotomy performed to the orbital rim, followed by cantholysis of the {cuts} of the lateral canthal tendon, with the lower lid then freely mobile. Post-procedure: {postiop}.',post:'Ophthalmology consulted emergently.'}},
+
+{id:'pta',n:'Peritonsillar abscess drainage',c:'Head and neck',s:'Needle aspiration with a guarded needle, ultrasound, and staying away from the carotid.',
+ ind:['Peritonsillar abscess (ideally confirmed on intraoral ultrasound or CT)'],
+ ci:['Deep neck or parapharyngeal extension, or airway compromise: ENT and the OR','Uncooperative young child'],
+ eq:['Headlamp; tongue depressor or laryngoscope blade','Yankauer suction (in the patient’s hand)','18G needle with its plastic cap cut to leave 1 cm exposed; 10 mL syringe','Topical benzocaine or lidocaine spray; 1% lidocaine with epinephrine','#11 scalpel with tape guard (optional)','Intraoral or endocavitary ultrasound probe'],
+ prep:['Seated with the head supported against the bed or wall','The carotid lies about 2.5 cm posterolateral to the tonsil: needle depth ≤1 cm','Topical anesthetic, then local into the mucosa'],
+ st:[['Topical anesthetic; local into the mucosa',''],['Ultrasound: find the pocket, its depth and the carotid',''],['Insert the guarded needle at the point of most fluctuance (superior pole first), aiming medially','Never lateral.'],['Aspirate; if dry, try the middle and then the inferior pole',''],['Optional incision: 0.5 cm with a taped blade',''],['Antibiotics (amoxicillin-clavulanate or clindamycin); consider a single dose of dexamethasone; ENT follow-up','Steroids improve pain.']],
+ pearls:['Needle aspiration alone succeeds in about 90%.','Intraoral ultrasound improves success and separates abscess from cellulitis.','Cap the needle so no more than 1 cm can enter.'],
+ pit:['Aiming laterally (carotid)','Missing a deep neck infection','Draining peritonsillar cellulitis'],
+ ts:[['Dry aspirate','Try other poles; re-scan; may be cellulitis: antibiotics and recheck in 24 h.'],['Brisk bleeding','Stop; pressure; consider vascular injury.'],['Gagging','More topical anesthetic; suction.']],
+ cx:[['Carotid injury','Pressure; emergent ENT or vascular surgery.'],['Bleeding','Pressure.'],['Aspiration','Suction.'],['Recurrence','ENT follow-up; tonsillectomy.']],
+ after:['Antibiotics 10–14 days','ENT follow-up; return for trouble breathing, drooling or neck swelling'],
+ ref:'Roberts and Hedges’ Clinical Procedures in Emergency Medicine',
+ note:{ind0:'*** peritonsillar abscess',risk:'bleeding, vessel injury, aspiration and recurrence',sites:['Right','Left'],guid:['Intraoral ultrasound','Landmarks'],anes:['Topical anesthetic and 1% lidocaine with epinephrine, {ml} mL'],
+  f:[{k:'poles',l:'Poles aspirated',ph:'superior'},{k:'vol',l:'Pus (mL)',ph:'6'},{k:'inc',l:'Incision',o:['none (needle aspiration)','0.5 cm incision with a guarded blade']},{k:'cult',l:'Culture',o:['sent','not sent']}],
+  tech:'{guid} used to identify the abscess and the carotid. After topical and local anesthesia, an 18G needle guarded to 1 cm was introduced medially at the {poles} pole, aspirating {vol} mL of pus. {inc}. Culture {cult}.',post:'Antibiotics and ENT follow-up arranged; tolerating secretions.'}},
+
+/* ===================== Sedation ===================== */
+{id:'sed',n:'Procedural sedation',c:'Sedation',s:'Assessment, agents and doses, monitoring and airway rescue.',
+ ind:['Painful or distressing procedures: reductions, cardioversion, large I&Ds, complex wound care'],
+ ci:['Relative: ASA ≥3, predicted difficult airway, severe OSA, lack of staff or rescue equipment','Recent oral intake is not a reason to delay in the ED (ACEP)'],
+ eq:['Monitor: SpO2, ECG, BP every 3–5 min','Waveform capnography','O2, suction, BVM','Airway equipment at the bedside','Reversal agents (naloxone, flumazenil)','IV access','A second clinician dedicated to monitoring'],
+ prep:['Assessment: ASA class, airway (Mallampati, mouth opening, neck, beard, OSA), last oral intake, allergies','Consent for sedation and the procedure; time-out','Apply capnography before giving drugs'],
+ st:[['Assessment, consent, time-out',''],['Baseline vitals; capnography on; O2',''],['Give the agent and titrate','Ketamine 1–2 mg/kg IV (0.5 mg/kg repeats). Propofol 1 mg/kg then 0.5 mg/kg every 1–3 min. Ketofol 0.5 mg/kg of each. Etomidate 0.1–0.15 mg/kg.'],['Continuous monitoring by a dedicated clinician',''],['Procedure',''],['Recover until back to baseline; discharge with an adult','']],
+ pearls:['Capnography catches hypoventilation before the SpO2 drops.','Ketamine: laryngospasm (jaw thrust, PPV, then low-dose succinylcholine) and emergence reactions (calm room; midazolam if needed).','Propofol: apnea and hypotension; titrate slowly.','Fasting state does not predict aspiration in ED sedation.'],
+ pit:['Stacking doses too quickly','Sedating without capnography','One clinician doing both the procedure and the monitoring'],
+ ts:[['Desaturation or apnea','Stimulate, jaw thrust, O2, BVM; stop dosing.'],['Laryngospasm','Jaw thrust with pressure at Larson’s point, CPAP or PPV, low-dose succinylcholine, intubate if it persists.'],['Hypotension (propofol)','Fluids; pause dosing.'],['Emergence agitation','Midazolam 1–2 mg; quiet room.'],['Vomiting','Turn lateral, suction; ondansetron.'],['Inadequate sedation','Titrate further; add analgesia.']],
+ cx:[['Hypoxia or apnea','Airway support.'],['Aspiration','Suction; monitor.'],['Laryngospasm','As above.'],['Hypotension','Fluids.'],['Emergence reaction','Midazolam.']],
+ after:['Discharge criteria: baseline mental status, vitals and ambulation; an adult to accompany'],
+ ref:'ACEP 2014 procedural sedation clinical policy',
+ note:{ind0:'Sedation for ***',risk:'hypoxia, apnea, aspiration, hypotension, laryngospasm and emergence reaction',anes:['Not applicable'],
+  f:[{k:'asa',l:'ASA class',o:['I','II','III','IV']},{k:'air',l:'Airway',ph:'Mallampati 2, no predictors of difficulty'},{k:'npo',l:'Last oral intake',ph:'***'},{k:'ag',l:'Agents and doses',ph:'ketamine 100 mg IV'},{k:'dep',l:'Depth',o:['dissociative','moderate','deep']},{k:'proc',l:'Procedure',ph:'shoulder reduction'},{k:'ae',l:'Airway events',o:['none','transient desaturation treated with jaw thrust','***']},{k:'time',l:'Sedation time (min)',ph:'15'}],
+  tech:'Pre-sedation assessment: ASA {asa}; airway {air}; last oral intake {npo}. Continuous monitoring with pulse oximetry, cardiac monitor, noninvasive BP and end-tidal capnography, with a dedicated clinician monitoring throughout. {ag} given, achieving {dep} sedation for {proc}. Airway events: {ae}. Sedation time {time} min.',post:'Returned to baseline mental status and vital signs.'}}
+];
+
+const CATS=[...new Set(P.map(p=>p.c))];
+const PROC=id=>P.find(p=>p.id===id);
+const STEPS=[['list','Procedures','Pick'],['setup','Setup','Setup'],['do','Steps','Steps'],['ts','Troubleshoot','Fixes'],['note','Note','Note']];
+const blank=()=>({step:'list',id:null,q:'',eq:{},st:{},v:{},wt:''});
+let S=blank();
+
+/* ---- note fields ---- */
+const CONSENT=[['Written','Written informed consent obtained from the {who}.'],['Verbal','Verbal informed consent obtained from the {who}.'],['Emergent','Emergent procedure; consent implied given the life-threatening condition.']];
+const WHO=['patient','health care power of attorney','*** (family member)'];
+const EBL=['minimal','none','<5 mL','*** mL'];
+const CXS=['none apparent','***'];
+const TOL=['well','with mild discomfort','***'];
+function fieldsFor(p){
+  const n=p.note,F=[{k:'perf',l:'Performed by',ph:'me'},{k:'sup',l:'Supervising physician',ph:'Dr. ***'},{k:'ind',l:'Indication',ph:n.ind0,def:n.ind0,full:1},
+    {k:'consent',l:'Consent',o:CONSENT.map(c=>c[0])},{k:'who',l:'Consent from',o:WHO}];
+  if(n.sites)F.push({k:'site',l:'Site',o:n.sites,full:1});
+  if(n.guid)F.push({k:'guid',l:'Guidance',o:n.guid});
+  F.push({k:'anes',l:'Anesthesia',o:n.anes.map(a=>a.replace('{ml}','…')),full:1});
+  F.push({k:'ml',l:/mg/.test(anesRaw(p))?'Dose (mg)':'Volume (mL)',ph:'5',cond:()=>/\{ml\}/.test(anesRaw(p))});
+  (n.f||[]).forEach(f=>F.push(f));
+  F.push({k:'att',l:'Attempts',ph:'1',def:'1'},{k:'ebl',l:'Blood loss',o:EBL},{k:'cxs',l:'Complications',o:CXS},{k:'tol',l:'Tolerated',o:TOL});
+  return F;
+}
+const V=p=>(S.v[p.id]=S.v[p.id]||{});
+function raw(p,f){const v=V(p)[f.k];if(f.o){const i=v==null?0:v;const o=f.o[i];return o==null?'***':(Array.isArray(o)?o[1]:o)}return v!=null&&v!==''?v:(f.def!=null?f.def:'')}
+function anesRaw(p){const i=V(p).anes||0;return p.note.anes[i]||''}
+function val(p,k){const f=fieldsFor(p).find(x=>x.k===k);if(!f)return '***';const r=raw(p,f);return r===''?'***':r}
+function fill(p,t){return t.replace(/\{(\w+)\}/g,(_,k)=>val(p,k))}
+function noteText(p){
+  const n=p.note,L=[];
+  const cons=CONSENT[V(p).consent||0];
+  L.push('PROCEDURE NOTE: '+p.n.toUpperCase());
+  L.push('Date/time: ***');
+  L.push('Performed by: '+val(p,'perf')+'; supervised by '+val(p,'sup')+'.');
+  L.push('Indication: '+val(p,'ind'));
+  let c=cons[1].replace('{who}',val(p,'who'));
+  if(cons[0]!=='Emergent')c+=' Risks discussed included '+n.risk+'; benefits and alternatives reviewed and all questions answered.';
+  L.push('Consent: '+c);
+  L.push('Time-out: Universal protocol time-out performed before the procedure, confirming patient, procedure, site and laterality.');
+  if(n.sites)L.push('Site: '+val(p,'site'));
+  L.push('Anesthesia: '+anesRaw(p).replace('{ml}',val(p,'ml')));
+  L.push('Description: '+fill(p,n.tech));
+  L.push('Attempts: '+val(p,'att')+'. Estimated blood loss: '+val(p,'ebl')+'. Complications: '+val(p,'cxs')+'.');
+  L.push('The patient tolerated the procedure '+val(p,'tol')+'.');
+  const post=n.post?fill(p,n.post):'';if(post)L.push('Post-procedure: '+post);
+  return L.join('\n');
+}
+
+/* ---- render ---- */
+function render(keep){
+  const p=PROC(S.id);
+  $('steps').innerHTML=STEPS.map(([k,t,sh],i)=>`<button type="button" class="stepbtn" data-step="${k}" ${S.step===k?'aria-current="step"':''}><span class="n">${i+1}</span><span class="t"><span class="lg">${t}</span><span class="sh">${sh}</span></span></button>`).join('');
+  $('pane').innerHTML=!p||S.step==='list'?listPane():({setup:setupPane,do:doPane,ts:tsPane,note:notePane})[S.step](p);
+  renderOut();
+}
+function hdr(p,cue){return `<div class="ph"><span class="eb">${esc(p.c)}</span><h2>${esc(p.n)}</h2><p class="cue">${esc(cue||p.s)}</p></div>`}
+function listHtml(arr){
+  if(!arr.length)return '<p class="empty">No procedure matches.</p>';
+  return CATS.filter(c=>arr.some(p=>p.c===c)).map(c=>`<div><div class="grp">${esc(c)}</div><div class="rl">${arr.filter(p=>p.c===c).map(p=>`<button type="button" class="tcard" data-proc="${p.id}" aria-pressed="${p.id===S.id}"><b>${esc(p.n)}</b><span>${esc(p.s)}</span></button>`).join('')}</div></div>`).join('');
+}
+function filt(){const q=S.q.trim().toLowerCase();return P.filter(p=>!q||(p.n+' '+p.c+' '+p.s+' '+p.id).toLowerCase().includes(q))}
+function listPane(){
+  return `<div class="ph"><span class="eb">${P.length} procedures</span><h2>Pick a procedure</h2><p class="cue">Setup, steps and troubleshooting are on the next tabs; the note builds on the right as you go.</p></div>
+  <input class="srch" id="q" type="search" placeholder="Search: line, chest tube, LP, lac…" value="${esc(S.q)}" autocomplete="off">
+  <div id="rlist">${listHtml(filt())}</div>`;
+}
+const ul=(a,cls)=>`<ul>${a.map(x=>{const abs=cls&&x[0]==='!';return `<li${abs?' class="abs"':''}>${esc(abs?x.slice(1):x)}</li>`}).join('')}</ul>`;
+function checklist(p,arr,store,numbered){
+  const d=S[store][p.id]||{};
+  return `<ul class="chk">${arr.map((x,i)=>{const t=Array.isArray(x)?x[0]:x,pe=Array.isArray(x)?x[1]:'';return `<li class="${d[i]?'done':''}" data-ck="${store}" data-i="${i}" role="checkbox" aria-checked="${!!d[i]}" tabindex="0">${numbered?`<span class="num">${d[i]?'✓':i+1}</span>`:`<span class="bx">${d[i]?'✓':''}</span>`}<span class="tx"><span>${esc(t)}</span>${pe?`<span class="pearl">${esc(pe)}</span>`:''}</span></li>`}).join('')}</ul>`;
+}
+function prog(p,store,n){const d=S[store][p.id]||{};const c=Object.values(d).filter(Boolean).length;return `<span class="prog">${c} of ${n}</span>`}
+function doseCalc(p){
+  if(!p.note.anes.some(a=>/lidocaine/i.test(a)))return '';
+  const w=parseFloat(S.wt);let k='';
+  if(w>0){const mg=(per,max)=>Math.min(per*w,max);const r=[['Lidocaine plain',mg(4.5,300),10],['Lidocaine with epi',mg(7,500),10],['Bupivacaine plain',mg(2.5,175),2.5],['Bupivacaine with epi',mg(3,225),2.5]];
+   k=`<div class="dose">${r.map(([n,m,c])=>`<div class="kpi"><span>${n}</span><b>${Math.floor(m)} mg</b><small style="font-size:.76rem;color:var(--muted)">${c===10?`${(m/10).toFixed(1)} mL of 1% · ${(m/20).toFixed(1)} mL of 2%`:`${(m/2.5).toFixed(1)} mL of 0.25%`}</small></div>`).join('')}</div>`}
+  return `<div class="sec"><h3>Local anesthetic maximum</h3><div class="row"><label class="in xs"><span>Weight (kg)</span><input id="wt" inputmode="decimal" value="${esc(S.wt)}" placeholder="70"></label></div>${k||'<p class="fine">Lidocaine 4.5 mg/kg (max 300 mg), 7 mg/kg with epinephrine (max 500 mg). Bupivacaine 2.5 mg/kg (max 175 mg), 3 mg/kg with epinephrine. 1% = 10 mg/mL.</p>'}</div>`;
+}
+function nav(prev,next,nl){return `<div class="pfoot">${prev?`<button class="btn" type="button" data-step="${prev}">← Back</button>`:'<span></span>'}${next?`<button class="btn primary" type="button" data-step="${next}">${nl} →</button>`:''}</div>`}
+function setupPane(p){
+  return `${hdr(p)}
+  <div class="two"><div class="box ind"><h3>Indications</h3>${ul(p.ind)}</div><div class="box ci"><h3>Contraindications and cautions</h3>${ul(p.ci,1)}</div></div>
+  <div class="sec"><h3>Equipment ${prog(p,'eq',p.eq.length)}</h3>${checklist(p,p.eq,'eq')}</div>
+  <div class="sec"><h3>Positioning, landmarks and setup</h3><ul class="list">${p.prep.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  ${doseCalc(p)}
+  ${nav('list','do','Steps')}`;
+}
+function doPane(p){
+  return `${hdr(p,'Tap each step as you go. Pearls sit under the step they belong to.')}
+  <div class="sec"><h3>Steps ${prog(p,'st',p.st.length)}</h3>${checklist(p,p.st,'st',1)}</div>
+  <div class="box tip"><h3>Pearls</h3>${ul(p.pearls)}</div>
+  ${nav('setup','ts','Troubleshoot')}`;
+}
+function tsPane(p){
+  return `${hdr(p,'When it isn’t going right: the problem, then the fix.')}
+  <div class="sec"><h3>Troubleshooting</h3><div class="ts">${p.ts.map(([a,b])=>`<div class="r"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div>
+  <div class="box amb"><h3>Pitfalls</h3>${ul(p.pit)}</div>
+  <div class="sec"><h3>Complications and management</h3><div class="ts">${p.cx.map(([a,b])=>`<div class="r"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div>
+  <div class="sec"><h3>Aftercare</h3><ul class="list">${p.after.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  ${nav('do','note','Note')}`;
+}
+function fieldHtml(p,f){
+  if(f.cond&&!f.cond())return '';
+  const v=V(p)[f.k];
+  if(f.o)return `<div class="fld${f.full?' full':''}"><span>${esc(f.l)}</span><div class="opts">${f.o.map((o,i)=>`<button type="button" class="opt" data-f="${f.k}" data-o="${i}" aria-pressed="${(v==null?0:v)===i}">${esc(Array.isArray(o)?o[0]:o)}</button>`).join('')}</div></div>`;
+  return `<label class="fld${f.full?' full':''}"><span>${esc(f.l)}</span><input data-t="${f.k}" value="${esc(v!=null?v:(f.def||''))}" placeholder="${esc(f.ph||'')}" autocomplete="off"></label>`;
+}
+function notePane(p){
+  return `${hdr(p,'Anything left blank prints as *** so you can finish it in Epic.')}
+  <div class="fgrid">${fieldsFor(p).map(f=>fieldHtml(p,f)).join('')}</div>
+  <p class="fine">Don’t enter names, MRNs or dates of birth. Nothing is saved or sent anywhere.</p>
+  ${nav('ts',null)}`;
+}
+function renderOut(){
+  const p=PROC(S.id);
+  if(!p){$('out').innerHTML='<h3>Procedure note</h3><p class="empty">Pick a procedure. The note builds here as you fill in the Note tab.</p>';$('mbarmid').textContent='No procedure';return}
+  const t=noteText(p);
+  $('out').innerHTML=`<h3>Procedure note</h3><pre class="dict">${esc(t).replace(/\*\*\*/g,'<mark>***</mark>')}</pre>
+   <div class="row"><button class="btn primary" type="button" id="copy">Copy note</button>${S.step!=='note'?'<button class="btn" type="button" data-step="note">Fill in the note</button>':''}</div>
+   <p class="cite">Sources: ${esc(p.ref)}</p>`;
+  const blanks=(t.match(/\*\*\*/g)||[]).length;
+  $('mbarmid').innerHTML=`${esc(p.n)} · <b>${blanks}</b> blanks`;
+}
+
+/* ---- events ---- */
+document.addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]');if(st){const k=st.dataset.step;S.step=(k!=='list'&&!S.id)?'list':k;render();window.scrollTo(0,0);return}
+  const pr=e.target.closest('[data-proc]');if(pr){S.id=pr.dataset.proc;S.step='setup';render();window.scrollTo(0,0);return}
+  const p=PROC(S.id);
+  const ck=e.target.closest('[data-ck]');if(ck&&p){const d=(S[ck.dataset.ck][p.id]=S[ck.dataset.ck][p.id]||{});const i=+ck.dataset.i;d[i]=!d[i];const y=window.scrollY;render();window.scrollTo(0,y);return}
+  const op=e.target.closest('[data-o]');if(op&&p){V(p)[op.dataset.f]=+op.dataset.o;const y=window.scrollY;render();window.scrollTo(0,y);return}
+  if(e.target.closest('#copy')&&p){copy(noteText(p));return}
+  if(e.target.closest('#seeNote')){$('out').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('#reset')){const b=$('reset');if(b.dataset.armed){S=blank();render();window.scrollTo(0,0)}else{b.dataset.armed='1';b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.armed;b.textContent='New procedure'},2500)}return}
+});
+document.addEventListener('keydown',e=>{const ck=e.target.closest&&e.target.closest('[data-ck]');if(ck&&(e.key===' '||e.key==='Enter')){e.preventDefault();ck.click()}});
+document.addEventListener('input',e=>{const t=e.target;const p=PROC(S.id);
+  if(t.id==='q'){S.q=t.value;$('rlist').innerHTML=listHtml(filt());return}
+  if(t.id==='wt'){S.wt=t.value;const pos=t.selectionStart;render();const w=$('wt');if(w){w.focus();try{w.setSelectionRange(pos,pos)}catch(_){}}return}
+  if(t.dataset.t&&p){V(p)[t.dataset.t]=t.value;renderOut()}});
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1600)}
+async function copy(t){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}toast(ok?'Copied.':'Couldn’t copy on this device.')}
+render();
+</script>
+<link rel="stylesheet" href="../ehr.css"><script src="../ehr.js"></script>
+</body>
+</html>
